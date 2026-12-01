@@ -1,0 +1,8 @@
+[
+ {"id":"p1","title":"Personal data dashboard","summary":"Analyze a public dataset and present your findings in a simple dashboard.","requires":["c26","c19"]},
+ {"id":"p2","title":"AI assistant prototype","summary":"Prototype a chatbot that answers questions about a topic you choose.","requires":["c24","c27","c21"]},
+ {"id":"p3","title":"Website for a student club","summary":"Build and promote a simple site for a club or event.","requires":["c18","c14"]},
+ {"id":"p4","title":"Marketing campaign plan","summary":"Plan a small campaign for a real or imaginary product, with a budget and goals.","requires":["c14","c17","c23"]},
+ {"id":"p5","title":"Home network security checklist","summary":"Audit a home network and write a plain-language security checklist.","requires":["c16","c25"]},
+ {"id":"p6","title":"Engineering calculation notebook","summary":"Solve an engineering problem in MATLAB and Python and compare results.","requires":["c07","c08"]}
+]
