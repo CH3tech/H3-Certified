@@ -5,33 +5,33 @@ const $ = i => document.getElementById(i);
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
-let PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
+let REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md)." };
 const fail = e => { const k = String(e.code || "").replace("auth/", ""); if (k !== "popup-closed-by-user") msg = ERR[k] || "Something went wrong: " + (e.message || k); render() };
 
 async function init() {
-  try { courses = await (await fetch("courses.json")).json() } catch (e) { msg = "Couldn’t load courses.json. Open the site through Live Server or GitHub Pages."; }
+  try { courses = (await (await fetch("courses.json")).json()).filter(c => !c.hidden) } catch (e) { msg = "Couldn’t load courses.json. Open the site through Live Server or GitHub Pages."; }
   try { PRJ = await (await fetch("projects.json")).json() } catch (e) { }
+  try { JOBS = await (await fetch("jobs.json")).json() } catch (e) { }
   render();
   if (!on) return;
   const [a, au, fs] = await Promise.all(["app", "auth", "firestore"].map(m => import(B + "firebase-" + m + ".js")));
   const app = a.initializeApp(cfg); F = { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
-  loadRevs();
-  au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; if (u) await loadMine(); render() });
+  au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; RES = null; RESLOADED = false; if (u) await loadMine(); render() });
 }
 async function loadMine() { try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
-async function loadRevs() { try { const { getDocs, collection, query, limit } = F.fs; const s = await getDocs(query(collection(F.db, "reviews"), limit(500))); revs = {}; s.forEach(d => { const r = d.data(); (revs[r.courseId] = revs[r.courseId] || []).push(r) }); render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
+async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
 async function put(id, p) { try { await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true }); mine[id] = Object.assign(mine[id] || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
-async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadRevs() } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
-async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid)); await loadRevs() } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
+async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
+async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid)); await loadCourseRevs(id) } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
 function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md first."; render(); return true } if (!user) { msg = "Sign in or create an account first."; location.hash = "account"; render(); return true } return false }
 
 function panel(c) {
   const p = mk("div", "rev"), L = revs[c.id] || [], own = user && L.find(r => r.uid === user.uid);
   if (!L.length) p.appendChild(mk("p", "note", "No reviews yet."));
-  L.forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } p.appendChild(d) });
+  L.forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
   if (!user) { p.appendChild(mk("p", "note", on ? "Sign in to rate this program." : "Reviews turn on once accounts are set up.")); return p }
   const sel = mk("select"); sel.setAttribute("aria-label", "Rating"); [5, 4, 3, 2, 1].forEach(n => { const o = mk("option", null, n + " – " + stars(n)); o.value = n; sel.appendChild(o) }); if (own) sel.value = own.rating;
   const ta = mk("textarea"); ta.maxLength = 1000; ta.rows = 3; ta.placeholder = "Comment (optional)"; ta.setAttribute("aria-label", "Comment"); if (own) ta.value = own.comment || "";
@@ -40,30 +40,31 @@ function panel(c) {
 }
 function card(c) {
   const m = mine[c.id] || {}, d = mk("div", "card" + (c.paid ? " paid" : "")), h = mk("h3", null, c.title);
-  h.appendChild(mk("span", "pill " + (c.paid ? "p" : "f"), c.paid ? "Paid" : "Free")); if (m.completed) h.appendChild(mk("span", "pill f", "Completed"));
+  h.appendChild(mk("span", "pill " + (c.paid ? "p" : "f"), c.paid ? "Paid" : "Free")); if (m.completed) { h.appendChild(mk("span", "pill ok", "✓ Completed")); d.classList.add("done") } else if (m.saved) { h.appendChild(mk("span", "pill blue", m.status === "progress" ? "◐ In progress" : "★ In your library")); d.classList.add("saved") } if (isNew(c)) h.appendChild(mk("span", "pill p", "New"));
   d.appendChild(h); d.appendChild(mk("div", "meta", [c.provider, c.details, c.category].filter(Boolean).join(" • ")));
-  if (c.costNote) d.appendChild(mk("div", "meta", c.costNote));
-  const r = rs(c); d.appendChild(mk("div", "meta", r ? stars(r.m) + " " + r.m.toFixed(1) + " (" + r.n + ")" : "No ratings yet"));
+  if (c.costNote) d.appendChild(mk("div", "meta", c.costNote)); if (c.lastChecked) d.appendChild(mk("div", "meta", "Link last checked " + c.lastChecked));
+  const r = rs(c); d.appendChild(mk("div", "meta", r ? stars(r.m) + " " + r.m.toFixed(1) + " (" + r.n + ")" : REVLOADED[c.id] ? "No ratings yet" : "Tap “Rate & review” to see ratings"));
   const a = mk("div", "acts");
   if (ok(c.link)) { const l = mk("a", null, "Open course"); l.href = c.link; l.target = "_blank"; l.rel = "noopener" + (c.paid ? " sponsored" : ""); a.appendChild(l) }
   if (ok(c.altLink)) { const l = mk("a", null, "Alternate link"); l.href = c.altLink; l.target = "_blank"; l.rel = "noopener"; a.appendChild(l) }
   const cp = mk("button", null, "Copy resume line"); cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(c.resumeLine); cp.textContent = "Copied" };
   const sv = mk("button", null, m.saved ? "Remove from library" : "Add to library"); sv.onclick = () => m.saved ? put(c.id, { saved: false, completed: false, completedAt: null }) : (need() || put(c.id, { saved: true, savedAt: Date.now() }));
-  const rv = mk("button", null, open[c.id] ? "Hide reviews" : "Rate & review"); rv.onclick = () => { open[c.id] = !open[c.id]; render() };
+  const rv = mk("button", null, open[c.id] ? "Hide reviews" : "Rate & review"); rv.onclick = () => { open[c.id] = !open[c.id]; if (open[c.id] && F && !REVLOADED[c.id]) loadCourseRevs(c.id); render() };
   [cp, sv, rv].forEach(x => a.appendChild(x)); d.appendChild(a); if (open[c.id]) d.appendChild(panel(c)); return d;
 }
 function browse(a) {
   const fr = courses.filter(c => !c.paid), pd = courses.filter(c => c.paid);
   const qi = mk("input"); qi.type = "search"; qi.placeholder = "Search bar"; qi.value = q; qi.setAttribute("aria-label", "Search courses or providers");
   qi.oninput = () => { q = qi.value.toLowerCase(); render(); const n = $("app").querySelector("input[type=search]"); n.focus(); n.setSelectionRange(99, 99) };
-  const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Major"); ps.setAttribute("aria-label", "Price");
-  [["All", "Major"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
+  const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price");
+  [["All", "Field"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
   [["all", "Price"], ["free", "Free"], ["paid", "Paid"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; ps.appendChild(o) });
   cs.value = cat; ps.value = cost; cs.onchange = () => { cat = cs.value; render() }; ps.onchange = () => { cost = ps.value; render() };
-  row.appendChild(cs); row.appendChild(ps); a.appendChild(qi); a.appendChild(row);
+  const sel = (label, el) => { const w = mk("label", "sel"); w.appendChild(mk("span", "sel-l", label)); w.appendChild(el); return w }; cs.classList.toggle("active", cat !== "All"); ps.classList.toggle("active", cost !== "all"); row.appendChild(sel("Field", cs)); row.appendChild(sel("Price", ps)); a.appendChild(qi); a.appendChild(row);
+  const so = mk("select"); so.setAttribute("aria-label", "Sort"); [["default", "Sort: default"], ["new", "Sort: newest first"], ["az", "Sort: A to Z"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; so.appendChild(o) }); so.value = sortBy; so.onchange = () => { sortBy = so.value; render() }; so.classList.toggle("active", sortBy !== "default"); row.appendChild(sel("Sort", so));
   a.appendChild(mk("p", "note", "Free: costs nothing to take (some providers charge only for an optional verified certificate). Paid: needs an exam or enrollment fee."));
   const f = c => (cat === "All" || c.category === cat) && (!q || (c.title + " " + c.provider).toLowerCase().includes(q));
-  [["free", "Free programs", fr], ["paid", "Paid programs", pd]].forEach(([t, h, L]) => { if (cost !== "all" && cost !== t) return; a.appendChild(mk("h2", null, h)); const v = L.filter(f); if (!v.length) a.appendChild(mk("p", "note", "Nothing matches.")); v.forEach(c => a.appendChild(card(c))) });
+  [["free", "Free programs", fr], ["paid", "Paid programs", pd]].forEach(([t, h, L]) => { if (cost !== "all" && cost !== t) return; a.appendChild(mk("h2", null, h)); const v = L.filter(f).sort(srt); if (!v.length) a.appendChild(mk("p", "note", "Nothing matches.")); v.forEach(c => a.appendChild(card(c))) });
 }
 async function loadHtml(a, url, fallback, tab) {
   const d = mk("div", "box"); a.appendChild(d);
@@ -71,28 +72,76 @@ async function loadHtml(a, url, fallback, tab) {
 }
 function about(a) { a.appendChild(mk("h2", null, "About us")); loadHtml(a, "content/about.html", "About text coming soon.", "about") }
 function projectsView(a) {
-  a.appendChild(mk("h2", null, "Projects")); a.appendChild(mk("p", "note", "Starter ideas. Each lists the certificates that prepare you for it. Complete them to unlock the project."));
+  if (F && !PRLOADED) { PRLOADED = true; loadPR() }
+  a.appendChild(mk("h2", null, "Projects")); a.appendChild(mk("p", "note", "Each project lists the certificates that prepare you for it. New and harder versions are added as new certificates arrive."));
   (PRJ || []).forEach(p => {
     const need = p.requires.map(id => courses.find(c => c.id === id)).filter(Boolean), miss = need.filter(c => !(mine[c.id] || {}).completed);
     const ready = user && !miss.length, pm = mine["proj_" + p.id] || {}, d = mk("div", "card"), h = mk("h3", null, p.title);
     h.appendChild(mk("span", "pill " + (pm.projectDone || ready ? "f" : "p"), pm.projectDone ? "Completed" : ready ? "Ready to start" : user ? miss.length + " to go" : "Requirements"));
+    if ((p.level || 1) > 1) h.appendChild(mk("span", "pill p", "Level " + p.level)); if (p.auto) h.appendChild(mk("span", "pill p", "Auto-suggested"));
     d.appendChild(h); d.appendChild(mk("div", "meta", p.summary));
     need.forEach(c => d.appendChild(mk("div", "meta", ((mine[c.id] || {}).completed ? "✓ " : "○ ") + c.title + (c.paid ? " (paid)" : ""))));
-    if (ready) { const b = mk("button", "btn alt", pm.projectDone ? "Mark as not done" : "Mark project completed"); b.style.marginTop = "8px"; b.onclick = () => put("proj_" + p.id, { projectDone: !pm.projectDone, projectDoneAt: pm.projectDone ? null : Date.now() }); d.appendChild(b) }
-    else if (!user) d.appendChild(mk("div", "note", "Sign in to see your progress toward this project."));
+    const R = PR[p.id] || [], avg = k => (R.reduce((s, r) => s + r[k], 0) / R.length).toFixed(1);
+    d.appendChild(mk("div", "meta", R.length ? "Usefulness " + avg("usefulness") + "/5 • Difficulty " + avg("difficulty") + "/5 (" + R.length + " ratings)" : "No ratings yet"));
+    const tg = mk("button", "lnk", open["p" + p.id] ? "Hide rating" : "Rate this project"); tg.style.cssText = "display:block;margin-top:6px"; tg.onclick = () => { open["p" + p.id] = !open["p" + p.id]; render() }; d.appendChild(tg);
+    if (open["p" + p.id]) d.appendChild(user ? rateForm(p) : mk("p", "note", "Sign in to rate this project."));
+    if (!user) d.appendChild(mk("div", "note", "Sign in to add this project to your account."));
+    else {
+      const asg = pm.assigned || pm.projectDone, row = mk("div", "acts"); row.style.marginTop = "8px";
+      const ab = mk("button", "btn" + (asg ? " alt" : ""), asg ? "Unassign from my account" : "Add to my projects");
+      ab.onclick = () => asg ? put("proj_" + p.id, { assigned: false, projectDone: false, projectDoneAt: null }) : put("proj_" + p.id, { assigned: true, assignedAt: Date.now() }); row.appendChild(ab);
+      if (asg && ready) { const b = mk("button", "btn alt", pm.projectDone ? "Mark as not done" : "Mark project completed"); b.onclick = () => put("proj_" + p.id, { assigned: true, projectDone: !pm.projectDone, projectDoneAt: pm.projectDone ? null : Date.now() }); row.appendChild(b) }
+      d.appendChild(row); if (pm.projectDone) d.classList.add("done"); else if (pm.assigned) { h.appendChild(mk("span", "pill blue", "★ Assigned to you")); d.classList.add("saved") }
+    }
+    a.appendChild(d)
+  });
+}
+function portfolio(a) {
+  if (F && !POSTSLOADED) { POSTSLOADED = true; loadPosts() }
+  a.appendChild(mk("h2", null, "Portfolio")); a.appendChild(mk("p", "note", "Share what you built, like a short blog post: what you made, what you learned, and any links."));
+  const f = mk("div", "box");
+  if (!user) f.appendChild(mk("p", "note", on ? "Sign in to publish your own entry." : "Publishing turns on once accounts are set up."));
+  else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
+  else {
+    f.appendChild(mk("h3", null, "New entry"));
+    const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.setAttribute("aria-label", "Title");
+    const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
+    const ta = mk("textarea"); ta.rows = 8; ta.maxLength = 5000; ta.placeholder = "Write about your work…"; ta.setAttribute("aria-label", "Entry text"); const b = mk("button", "btn", "Publish");
+    [ti, ps, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) }); b.onclick = () => publish(ti.value.trim(), ps.value, ta.value.trim());
+  }
+  a.appendChild(f); if (!POSTS.length) a.appendChild(mk("p", "note", on ? "No entries yet. Be the first." : ""));
+  POSTS.forEach(p => {
+    const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
+    d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "")));
+    const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
+    if (user && p.uid === user.uid) { const x = mk("button", "lnk", "Delete my entry"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id); d.appendChild(x) } else if (user) d.appendChild(reportBtn("portfolio", p.id));
     a.appendChild(d)
   });
 }
 function jobs(a) {
-  a.appendChild(mk("h2", null, "Jobs & internships")); const b = mk("div", "box");
-  b.appendChild(mk("p", null, "Coming next: job and internship matches based on your completed certificates and your resume."));
-  const n = courses.filter(c => (mine[c.id] || {}).completed).length; b.appendChild(mk("p", "note", user ? "Certificates completed so far: " + n : "Sign in so your completed certificates can be used.")); a.appendChild(b)
+  a.appendChild(mk("h2", null, "Jobs & internships")); const L = (JOBS && JOBS.jobs) || [];
+  const have = new Set(); courses.forEach(c => { if ((mine[c.id] || {}).completed) have.add(c.category) });
+  const b = mk("div", "box");
+  b.appendChild(mk("p", "note", user ? (have.size ? "Roles that match your completed certificates (" + [...have].join(", ") + ") are shown first. Matches are suggestions, not predictions." : "Complete certificates in your library and matching roles will appear first.") : "Sign in to see roles matched to your certificates."));
+  if (JOBS && JOBS.updated) b.appendChild(mk("p", "note", "Last updated " + new Date(JOBS.updated).toLocaleDateString() + ". Always confirm details on the employer’s page."));
+  a.appendChild(b);
+  const score = j => (j.tags || []).filter(t => have.has(t)).length;
+  [...L].sort((x, y) => score(y) - score(x)).slice(0, 60).forEach(j => {
+    const d = mk("div", "card"), h = mk("h3");
+    if (typeof j.url === "string" && j.url.startsWith("https://")) { const l = mk("a", null, j.title); l.href = j.url; l.target = "_blank"; l.rel = "noopener nofollow"; h.appendChild(l) } else h.textContent = j.title;
+    if (score(j)) h.appendChild(mk("span", "pill f", "Matches your certificates")); if (j.source === "sample") h.appendChild(mk("span", "pill p", "Sample"));
+    d.appendChild(h); d.appendChild(mk("div", "meta", [j.company, j.location, j.source !== "sample" ? j.source : ""].filter(Boolean).join(" • ")));
+    if (j.summary) d.appendChild(mk("div", "meta", j.summary)); if ((j.tags || []).length) d.appendChild(mk("div", "meta", "Skills: " + j.tags.join(", ")));
+    a.appendChild(d)
+  });
+  if (L.some(j => j.source === "Adzuna")) { const p = mk("p", "note", "Listings by "); const l = mk("a", null, "Adzuna"); l.href = "https://www.adzuna.com"; l.target = "_blank"; l.rel = "noopener"; p.appendChild(l); p.appendChild(document.createTextNode(" (see Adzuna’s terms for the required logo).")); a.appendChild(p) }
+  if (L.some(j => j.source === "USAJOBS")) a.appendChild(mk("p", "note", "Federal listings from USAJOBS.gov."));
 }
 function support(a) {
   a.appendChild(mk("h2", null, "Support")); const f = mk("div", "box"); f.appendChild(mk("h3", null, "Ask a question or leave a comment"));
   if (!user) f.appendChild(mk("p", "note", on ? "Sign in to send a message." : "Messages turn on once accounts are set up."));
   else {
-    const sel = mk("select"); ["Question", "Comment", "Report a broken link", "Suggest a course"].forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
+    const sel = mk("select"); ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"].forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.placeholder = "Your message"; ta.setAttribute("aria-label", "Message"); const b = mk("button", "btn", "Send");
     [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
     b.onclick = async () => { const t = ta.value.trim(); if (!t) { msg = "Write a message first."; render(); return } try { await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name: (user.displayName || user.email.split("@")[0]).slice(0, 60), type: sel.value, text: t, created: Date.now() }); msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
@@ -102,14 +151,48 @@ function support(a) {
 function library(a) {
   a.appendChild(mk("h2", null, "My library"));
   if (!user) { a.appendChild(mk("p", "note", "Sign in to save programs and build your library.")); const b = mk("button", "btn", "Sign in"); b.onclick = () => { location.hash = "account" }; a.appendChild(b); return }
-  const L = courses.filter(c => (mine[c.id] || {}).saved); if (!L.length) a.appendChild(mk("p", "note", "Nothing saved yet. Use “Add to library” on any program in Browse.")); L.forEach(c => a.appendChild(card(c)));
+  const L = courses.filter(c => (mine[c.id] || {}).saved); if (!L.length) a.appendChild(mk("p", "note", "Nothing saved yet. Use “Add to library” on any program in Browse."));
+  L.forEach(c => {
+    a.appendChild(card(c)); const m = mine[c.id] || {}, w = mk("div", "box"); w.style.marginTop = "-6px";
+    const st = mk("select"); st.setAttribute("aria-label", "Status for " + c.title); st.style.cssText = "width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx)";
+    [["saved", "Saved"], ["progress", "In progress"], ["completed", "Completed"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; st.appendChild(o) });
+    st.value = m.completed ? "completed" : (m.status === "progress" ? "progress" : "saved");
+    st.onchange = () => put(c.id, { status: st.value, completed: st.value === "completed", completedAt: st.value === "completed" ? (m.completedAt || Date.now()) : null });
+    const dt = mk("input"); dt.type = "date"; dt.value = m.target || ""; dt.setAttribute("aria-label", "Target date for " + c.title); dt.style.marginTop = "8px"; dt.onchange = () => put(c.id, { target: dt.value });
+    const nt = mk("textarea"); nt.rows = 2; nt.maxLength = 300; nt.placeholder = "Private notes"; nt.value = m.note || ""; nt.setAttribute("aria-label", "Notes for " + c.title); nt.style.marginTop = "8px"; nt.onchange = () => put(c.id, { note: nt.value.trim() });
+    [st, dt, nt].forEach(e => w.appendChild(e)); a.appendChild(w)
+  });
+}
+function legal(a, k) { a.appendChild(mk("h2", null, k === "privacy" ? "Privacy policy" : "Terms & disclaimer")); loadHtml(a, "content/" + k + ".html", "Coming soon.", k) }
+const isNew = c => c.added && (Date.now() - new Date(c.added)) < 14 * 864e5;
+const srt = (x, y) => sortBy === "new" ? String(y.added || "").localeCompare(String(x.added || "")) : sortBy === "az" ? x.title.localeCompare(y.title) : 0;
+function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.marginLeft = "12px"; b.onclick = async () => { try { await F.fs.addDoc(F.fs.collection(F.db, "reports"), { uid: user.uid, type, targetId: id, created: Date.now() }); b.textContent = "Reported, thank you"; b.disabled = true } catch (e) { msg = "Couldn’t send report: " + e.message; render() } }; return b }
+const ukey = s => String(s || "").trim().toLowerCase(), uok = s => /^[A-Za-z0-9_]{3,20}$/.test(s);
+async function claimName(name, u) {
+  const { doc, getDoc, setDoc, writeBatch } = F.fs, key = ukey(name), ref = doc(F.db, "usernames", key), snap = await getDoc(ref);
+  if (snap.exists() && snap.data().uid !== u.uid) throw new Error("That username is taken. Try another.");
+  const pref = doc(F.db, "users", u.uid, "programs", "profile"), old = (await getDoc(pref)).data()?.usernameKey, b = writeBatch(F.db);
+  if (!snap.exists()) b.set(ref, { uid: u.uid }); if (old && old !== key) b.delete(doc(F.db, "usernames", old));
+  await b.commit(); await F.au.updateProfile(u, { displayName: name }); await setDoc(pref, { usernameKey: key }, { merge: true });
+  if (user && user.uid === u.uid) mine.profile = Object.assign(mine.profile || {}, { usernameKey: key });
+}
+async function loadPR() { try { const { getDocs, collection, query, limit } = F.fs; const s = await getDocs(query(collection(F.db, "projectRatings"), limit(200))); PR = {}; s.forEach(d => { const r = d.data(); (PR[r.projectId] = PR[r.projectId] || []).push(r) }); render() } catch (e) { msg = "Couldn’t load project ratings: " + e.message; render() } }
+async function ratePrj(id, u, d) { try { await F.fs.setDoc(F.fs.doc(F.db, "projectRatings", id + "_" + user.uid), { projectId: id, uid: user.uid, usefulness: +u, difficulty: +d, updated: Date.now() }); msg = "Rating saved."; await loadPR() } catch (e) { msg = "Couldn’t save rating: " + e.message; render() } }
+async function loadPosts() { try { const { getDocs, collection, query, orderBy, limit } = F.fs; const s = await getDocs(query(collection(F.db, "portfolio"), orderBy("created", "desc"), limit(20))); POSTS = []; s.forEach(d => POSTS.push(Object.assign({ id: d.id }, d.data()))); render() } catch (e) { msg = "Couldn’t load portfolio: " + e.message; render() } }
+async function publish(title, projectId, body) { if (!title || !body) { msg = "Add a title and some text."; render(); return } try { await F.fs.addDoc(F.fs.collection(F.db, "portfolio"), { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, created: Date.now() }); msg = "Entry published."; await loadPosts() } catch (e) { msg = "Couldn’t publish: " + e.message; render() } }
+async function delPost(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts() } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
+function rateForm(p) {
+  const own = (PR[p.id] || []).find(r => r.uid === user.uid), w = mk("div", "rev");
+  const sel = (label, v) => { w.appendChild(mk("div", "meta", label)); const s = mk("select"); s.setAttribute("aria-label", label); s.style.cssText = "width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx);margin-bottom:6px"; [5, 4, 3, 2, 1].forEach(n => { const o = mk("option", null, n + " – " + stars(n)); o.value = n; s.appendChild(o) }); s.value = v; w.appendChild(s); return s };
+  const u = sel("How useful was it? (5 = very useful)", own ? own.usefulness : 4), d = sel("How difficult was it? (5 = very hard)", own ? own.difficulty : 3);
+  const b = mk("button", "btn", own ? "Update rating" : "Save rating"); b.onclick = () => ratePrj(p.id, u.value, d.value); w.appendChild(b); return w;
 }
 function photoBox(a) {
   const pr = mine.profile || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Profile picture"));
   const row = mk("div", "item"); row.style.borderBottom = "0";
-  const sh = "width:96px;height:96px;border-radius:50%;border:2px solid #111;flex:none;";
+  const sh = "width:96px;height:96px;border-radius:50%;border:2px solid var(--bd);flex:none;";
   if (typeof pr.photo === "string" && pr.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your profile picture"; im.src = pr.photo; im.style.cssText = sh + "object-fit:cover"; row.appendChild(im) }
-  else { const ph = mk("div", null, (user.displayName || user.email || "?").charAt(0).toUpperCase()); ph.style.cssText = sh + "background:#ddd;display:flex;align-items:center;justify-content:center;font-size:2rem"; row.appendChild(ph) }
+  else { const ph = mk("div", null, (user.displayName || user.email || "?").charAt(0).toUpperCase()); ph.style.cssText = sh + "background:var(--soft);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:2rem"; row.appendChild(ph) }
   const side = mk("div"); side.style.flex = "1"; const fi = mk("input"); fi.type = "file"; fi.accept = "image/*"; fi.setAttribute("aria-label", "Choose a profile picture"); side.appendChild(fi);
   fi.onchange = () => {
     const f = fi.files[0]; if (!f) return; if (!f.type.startsWith("image/")) { msg = "Choose an image file."; render(); return }
@@ -120,42 +203,71 @@ function photoBox(a) {
   if (pr.photo) { const x = mk("button", "lnk", "Remove photo"); x.style.marginTop = "8px"; x.onclick = () => put("profile", { photo: null }); side.appendChild(x) }
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
+async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
+async function saveRes(p) { try { await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
 function resumeBox(a) {
-  const r = mine.resume || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume"));
+  if (RES === null && !RESLOADED) { RESLOADED = true; loadRes() } const r = RES || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume"));
   bx.appendChild(mk("p", "note", "PDF, DOC or DOCX, up to 600 KB. Only your account can open it through this site."));
   if (typeof r.data === "string" && r.data.startsWith("data:")) {
     const l = mk("a", null, (r.name || "resume") + " (" + Math.max(1, Math.round((r.size || 0) / 1024)) + " KB)"); l.href = r.data; l.download = r.name || "resume"; bx.appendChild(l);
-    const x = mk("button", "lnk", "Remove resume"); x.style.marginLeft = "14px"; x.onclick = () => put("resume", { data: null, name: null, size: null }); bx.appendChild(x)
+    const x = mk("button", "lnk", "Remove resume"); x.style.marginLeft = "14px"; x.onclick = () => saveRes({ data: null, name: null, size: null }); bx.appendChild(x)
   } else bx.appendChild(mk("p", "note", "No resume uploaded yet."));
   const fi = mk("input"); fi.type = "file"; fi.accept = ".pdf,.doc,.docx,application/pdf"; fi.setAttribute("aria-label", "Choose a resume file"); fi.style.marginTop = "10px";
-  fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 600 * 1024) { msg = "That file is too large (limit 600 KB). Try exporting a smaller PDF."; render(); return } const rd = new FileReader(); rd.onload = () => put("resume", { name: f.name.slice(0, 100), size: f.size, data: rd.result, updated: Date.now() }); rd.readAsDataURL(f) };
+  fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 600 * 1024) { msg = "That file is too large (limit 600 KB). Try exporting a smaller PDF."; render(); return } const rd = new FileReader(); rd.onload = () => saveRes({ name: f.name.slice(0, 100), size: f.size, data: rd.result, updated: Date.now() }); rd.readAsDataURL(f) };
   bx.appendChild(fi); a.appendChild(bx);
+}
+function exportBox(a) {
+  const done = courses.filter(c => (mine[c.id] || {}).completed).sort((x, y) => (mine[x.id].completedAt || 0) - (mine[y.id].completedAt || 0)), bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume & LinkedIn export"));
+  if (!done.length) { bx.appendChild(mk("p", "note", "Mark certificates as completed to build your list.")); a.appendChild(bx); return }
+  const fmt = t => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const text = "Certifications\n" + done.map(c => "• " + c.title + " — " + c.provider + (mine[c.id].completedAt ? " (" + fmt(mine[c.id].completedAt) + ")" : "")).join("\n");
+  const pre = mk("div", null, text); pre.style.cssText = "white-space:pre-wrap;font-size:.9rem;background:var(--soft);border:1px solid var(--line);padding:10px;margin:8px 0"; bx.appendChild(pre);
+  const cp = mk("button", "btn alt", "Copy"); cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(text); cp.textContent = "Copied" };
+  const dl = mk("button", "btn alt", "Download .txt"); dl.style.marginLeft = "8px"; dl.onclick = () => { const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); l.download = "certifications.txt"; l.click(); URL.revokeObjectURL(l.href) };
+  bx.appendChild(cp); bx.appendChild(dl); bx.appendChild(mk("p", "note", "Completion is self-reported. List only certificates you actually earned, and check each provider for the exact credential name.")); a.appendChild(bx);
+}
+function dangerBox(a) {
+  const bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Delete my account")); bx.appendChild(mk("p", "note", "Permanently deletes your library, progress, photo, resume, reviews, ratings, portfolio entries and username, then your login. Messages you sent through Support can’t be removed from here; contact us to request removal."));
+  const ci = mk("input"); ci.placeholder = "Type DELETE to confirm"; ci.setAttribute("aria-label", "Type DELETE to confirm"); const b = mk("button", "btn alt", "Delete my account and data"); b.style.marginTop = "8px";
+  b.onclick = () => { if (ci.value.trim() !== "DELETE") { msg = "Type DELETE to confirm."; render(); return } delAccount() }; bx.appendChild(ci); bx.appendChild(b); a.appendChild(bx);
+}
+async function delAccount() {
+  try {
+    const { collection, getDocs, deleteDoc, doc, query, where } = F.fs, uid = user.uid, key = mine.profile && mine.profile.usernameKey, kill = async q => { const s = await getDocs(q); for (const d of s.docs) await deleteDoc(d.ref) };
+    await kill(collection(F.db, "users", uid, "programs")); await kill(collection(F.db, "users", uid, "files"));
+    for (const c of ["reviews", "projectRatings", "portfolio"]) await kill(query(collection(F.db, c), where("uid", "==", uid)));
+    if (key) await deleteDoc(doc(F.db, "usernames", key));
+    await F.au.deleteUser(user); msg = "Your account and data were deleted."; location.hash = "";
+  } catch (e) { msg = e.code === "auth/requires-recent-login" ? "Your data was deleted. For security, sign in again and press Delete once more to remove the login itself." : "Couldn’t delete everything: " + e.message }
+  render();
 }
 function account(a) {
   if (user) {
-    a.appendChild(mk("h2", null, user.displayName || "Your account")); a.appendChild(mk("p", "note", user.email || "")); const ni = mk("input"); ni.value = user.displayName || ""; ni.placeholder = "Display name"; ni.maxLength = 40; ni.setAttribute("aria-label", "Display name"); const nb = mk("button", "btn alt", "Save name"); nb.style.marginTop = "8px";
-    nb.onclick = () => F.au.updateProfile(user, { displayName: ni.value.trim() }).then(() => { msg = "Name saved."; render() }).catch(fail); a.appendChild(ni); a.appendChild(nb); photoBox(a); resumeBox(a);
+    a.appendChild(mk("h2", null, user.displayName || "Your account")); a.appendChild(mk("p", "note", user.email || "")); const ni = mk("input"); ni.value = user.displayName || ""; ni.placeholder = "Username (3–20 letters, numbers, _)"; ni.maxLength = 20; ni.setAttribute("aria-label", "Username"); const nb = mk("button", "btn alt", "Save username"); nb.style.marginTop = "8px";
+    nb.onclick = async () => { const n = ni.value.trim(); if (!uok(n)) { msg = "Usernames are 3–20 letters, numbers or underscores."; render(); return } try { await claimName(n, user); msg = "Username saved." } catch (e) { msg = e.message || "Couldn’t save username." } render() };
+    if (!(mine.profile && mine.profile.usernameKey)) a.appendChild(mk("p", "note", "Pick a unique username. You need one to publish in the Portfolio.")); a.appendChild(ni); a.appendChild(nb); photoBox(a); resumeBox(a); exportBox(a);
     const L = courses.filter(c => (mine[c.id] || {}).saved), n = L.filter(c => mine[c.id].completed).length;
     a.appendChild(mk("p", null, n + " of " + L.length + " saved programs completed.")); a.appendChild(mk("h2", null, "Mark programs you’ve completed"));
     if (!L.length) a.appendChild(mk("p", "note", "Add programs to your library first."));
     L.forEach(c => { const m = mine[c.id], d = mk("label", "item"), cb = mk("input"); cb.type = "checkbox"; cb.checked = !!m.completed; cb.onchange = () => put(c.id, { completed: cb.checked, completedAt: cb.checked ? Date.now() : null });
       const t = mk("span", null, c.title + (m.completed && m.completedAt ? " – completed " + new Date(m.completedAt).toLocaleDateString() : "")); d.appendChild(cb); d.appendChild(t); a.appendChild(d) });
-    a.appendChild(mk("h2", null, "Completed projects")); const dp = (PRJ || []).filter(p => (mine["proj_" + p.id] || {}).projectDone); if (!dp.length) a.appendChild(mk("p", "note", "None yet. See the Projects tab.")); dp.forEach(p => a.appendChild(mk("div", "item", p.title)));
-    const o = mk("button", "btn alt", "Sign out"); o.style.marginTop = "16px"; o.onclick = () => F.au.signOut(F.auth); a.appendChild(o); return;
+    a.appendChild(mk("h2", null, "My projects")); const mp = (PRJ || []).filter(p => { const q = mine["proj_" + p.id] || {}; return q.assigned || q.projectDone }); if (!mp.length) a.appendChild(mk("p", "note", "None yet. Add one from the Projects tab."));
+    mp.forEach(p => { const q = mine["proj_" + p.id], r = mk("div", "item"), t = mk("span", null, p.title + (q.projectDone ? " (completed)" : " (in progress)")); t.style.flex = "1"; const u = mk("button", "lnk", "Unassign"); u.onclick = () => put("proj_" + p.id, { assigned: false, projectDone: false, projectDoneAt: null }); r.appendChild(t); r.appendChild(u); a.appendChild(r) });
+    dangerBox(a); const o = mk("button", "btn alt", "Sign out"); o.style.marginTop = "16px"; o.onclick = () => F.au.signOut(F.auth); a.appendChild(o); return;
   }
   const bx = mk("div", "box"); bx.appendChild(mk("h2", null, "Sign in or create an account")); a.appendChild(bx);
   if (!on) { bx.appendChild(mk("p", "note", "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md, then reload.")); return }
   const inp = (t, p) => { const i = mk("input"); i.type = t; i.placeholder = p; i.setAttribute("aria-label", p); i.style.marginTop = "8px"; bx.appendChild(i); return i };
-  const nm = inp("text", "Name (new accounts)"), em = inp("email", "Email"), pw = inp("password", "Password");
+  const nm = inp("text", "Username (new accounts)"), em = inp("email", "Email"), pw = inp("password", "Password");
   const btn = (t, cl, fn) => { const b = mk("button", "btn " + cl, t); b.style.margin = "10px 8px 0 0"; b.onclick = fn; bx.appendChild(b) };
   btn("Sign in", "", () => F.au.signInWithEmailAndPassword(F.auth, em.value.trim(), pw.value).catch(fail));
-  btn("Create account", "alt", () => F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value).then(c => nm.value.trim() ? F.au.updateProfile(c.user, { displayName: nm.value.trim() }).then(render) : 0).catch(fail));
+  btn("Create account", "alt", async () => { const n = nm.value.trim(); if (!uok(n)) { msg = "Choose a username: 3–20 letters, numbers or underscores."; render(); return } try { const t = await F.fs.getDoc(F.fs.doc(F.db, "usernames", ukey(n))); if (t.exists()) { msg = "That username is taken. Try another."; render(); return } const c = await F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value); await claimName(n, c.user); render() } catch (e) { fail(e) } });
   btn("Continue with Google", "alt", () => F.au.signInWithPopup(F.auth, new F.au.GoogleAuthProvider()).catch(fail));
   const rp = mk("button", "lnk", "Forgot password?"); rp.style.display = "block"; rp.style.marginTop = "12px"; rp.onclick = () => em.value ? F.au.sendPasswordResetEmail(F.auth, em.value.trim()).then(() => { msg = "Password reset email sent."; render() }).catch(fail) : (msg = "Enter your email first.", render()); bx.appendChild(rp);
 }
-const TABS = [["browse", "Home"], ["about", "About us"], ["library", "Library"], ["projects", "Projects"], ["jobs", "Jobs"], ["support", "Support"], ["account", "Account"], ["login", "Login / Sign Up"]];
+const TABS = [["browse", "Home"], ["about", "About us"], ["library", "Library"], ["projects", "Projects"], ["portfolio", "Portfolio"], ["jobs", "Jobs"], ["support", "Support"], ["account", "Account"], ["login", "Login / Sign Up"]];
 function render() {
-  view = location.hash.slice(1) || "browse"; if (!TABS.some(t => t[0] === view)) view = "browse";
+  view = location.hash.slice(1) || "browse"; if (!TABS.some(t => t[0] === view) && !["privacy", "terms"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
   TABS.forEach(([v, t]) => {
@@ -164,6 +276,9 @@ function render() {
     n.appendChild(b)
   });
   $("who").textContent = user ? "Signed in as " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
-  const a = $("app"); a.textContent = ""; ({ browse, about, library, projects: projectsView, jobs, support, account, login: account }[view])(a);
+  const me = $("me"); me.hidden = !user; me.textContent = ""; if (user) { const p = mine.profile || {}; if (typeof p.photo === "string" && p.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your account"; im.src = p.photo; me.appendChild(im) } else me.textContent = (user.displayName || user.email || "?").charAt(0).toUpperCase() }
+  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, support, account, login: account }[view])(a);
 }
-window.addEventListener("hashchange", render); init();
+window.addEventListener("hashchange", render); function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t) } catch (e) { } const b = $("themeBtn"); if (b) { b.textContent = t === "blueprint" ? "☀ Light" : "☾ Blueprint"; b.setAttribute("aria-pressed", String(t === "blueprint")) } }
+{ const tb = $("themeBtn"); if (tb) { tb.onclick = () => applyTheme(document.documentElement.dataset.theme === "blueprint" ? "light" : "blueprint"); applyTheme(document.documentElement.dataset.theme === "blueprint" ? "blueprint" : "light") } }
+init();

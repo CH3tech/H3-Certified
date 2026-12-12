@@ -1,0 +1,22 @@
+name: Find new courses
+on:
+  schedule: [{ cron: "0 12 * * 1" }]   # every Monday. For daily, use "0 12 * * *"
+  workflow_dispatch: {}
+permissions: { contents: write, issues: write }
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - id: run
+        run: node scripts/find-courses.js
+      - run: |
+          git config user.name "course-bot"
+          git config user.email "course-bot@users.noreply.github.com"
+          git add course-candidates.json
+          git diff --staged --quiet || (git commit -m "Update course candidates" && git pull --rebase && git push)
+      - if: steps.run.outputs.new != '0'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh issue create --title "New course candidates $(date +%F)" --body-file new-candidates.md

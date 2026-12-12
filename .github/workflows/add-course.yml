@@ -1,0 +1,32 @@
+name: Add course
+on:
+  workflow_dispatch:
+    inputs:
+      title: { description: "Course name", required: true }
+      provider: { description: "Provider (e.g. Google, NVIDIA)", required: true }
+      link: { description: "Official course link (https://...)", required: true }
+      cost: { description: "Cost", type: choice, options: ["free", "paid"], default: "free" }
+      category: { description: "Category", type: choice, options: ["AI", "Engineering", "Programming", "Business", "Marketing", "Data", "Networking & Security", "Cloud", "General"], default: "General" }
+      details: { description: "Short details (e.g. 2 hours, Beginner)", required: false }
+permissions: { contents: write }
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/add-course.js
+        env:
+          TITLE: ${{ inputs.title }}
+          PROVIDER: ${{ inputs.provider }}
+          LINK: ${{ inputs.link }}
+          COST: ${{ inputs.cost }}
+          CATEGORY: ${{ inputs.category }}
+          DETAILS: ${{ inputs.details }}
+      - run: node scripts/update-projects.js
+      - run: |
+          git config user.name "course-bot"
+          git config user.email "course-bot@users.noreply.github.com"
+          git add courses.json projects.json
+          git diff --staged --quiet || (git commit -m "Add course: ${{ inputs.title }}" && git pull --rebase && git push)

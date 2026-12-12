@@ -1,0 +1,5 @@
+{"updated":"2026-11-26T00:00:00Z","jobs":[
+{"id":"s1","title":"Sample: Data Analyst Intern","company":"Example Co","location":"Remote","url":"","posted":"2026-11-01","summary":"Placeholder so you can see the layout. Real listings appear once API keys are added.","source":"sample","tags":["Data"]},
+{"id":"s2","title":"Sample: Software Engineering Intern","company":"Example Co","location":"Remote","url":"","posted":"2026-10-30","summary":"Placeholder listing.","source":"sample","tags":["Programming","AI"]},
+{"id":"s3","title":"Sample: Marketing Intern","company":"Example Co","location":"Remote","url":"","posted":"2026-10-28","summary":"Placeholder listing.","source":"sample","tags":["Marketing"]}
+]}

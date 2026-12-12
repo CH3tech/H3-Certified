@@ -6,6 +6,8 @@ const SPEED = 70; // pixels per second
 async function main() {
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js");
   const cv = document.createElement("canvas"); host.appendChild(cv);
+  const sh = document.createElement("div"); sh.id = "cubeShadow"; sh.setAttribute("aria-hidden", "true"); // soft floor shadow that follows the cube
+  sh.style.cssText = "position:fixed;left:0;top:0;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.5) 0%,rgba(0,0,0,.25) 45%,rgba(0,0,0,0) 72%);will-change:transform,opacity"; host.parentNode.insertBefore(sh, host);
   const R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
   const O = new THREE.MeshStandardMaterial({ color: 0xc98a1c, roughness: .55, metalness: .05, flatShading: true, side: THREE.DoubleSide });
   const K = new THREE.MeshStandardMaterial({ color: 0x1b1b1f, roughness: .5, flatShading: true, side: THREE.DoubleSide });
@@ -17,13 +19,20 @@ async function main() {
 
   const scene = new THREE.Scene(); scene.add(g); scene.add(new THREE.AmbientLight(0xffffff, 1.1));
   const L = new THREE.DirectionalLight(0xffffff, 2.2); L.position.set(-200, 300, 400); scene.add(L);
+  // Mini replica of the cube: it is the pause/play button and mirrors the big cube's orientation.
+  btn.textContent = ""; btn.classList.add("mini"); const pr = Math.min(devicePixelRatio || 1, 2), mc = document.createElement("canvas"); btn.appendChild(mc);
+  const R2 = new THREE.WebGLRenderer({ canvas: mc, alpha: true, antialias: true }); R2.setPixelRatio(pr); R2.setSize(72, 72, false);
+  const scene2 = new THREE.Scene(), g2 = new THREE.Group(), cam2 = new THREE.OrthographicCamera(-36, 36, 36, -36, -100, 100);
+  g.children.forEach(m => g2.add(new THREE.Mesh(m.geometry, m.material))); g2.scale.setScalar(44); scene2.add(g2); scene2.add(new THREE.AmbientLight(0xffffff, 1.1));
+  const L2 = new THREE.DirectionalLight(0xffffff, 2.2); L2.position.set(-200, 300, 400); scene2.add(L2);
   let w, h, size, half, cam, px, py, vx, vy, wy = .7, t = 0, last = 0, paused = reduce;
-  const draw = () => { g.position.set(px - w / 2, h / 2 - py, 0); R.render(scene, cam) };
+  const draw = () => { g.position.set(px - w / 2, h / 2 - py, 0); R.render(scene, cam); g2.rotation.copy(g.rotation); R2.render(scene2, cam2);
+    const k = py / h; sh.style.transform = "translate(" + (px - size * .6) + "px," + (h - 30 - size * .13) + "px) scale(" + (.6 + .4 * k) + ")"; sh.style.opacity = .35 + .45 * k };
   const fit = () => {
     w = innerWidth; h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false);
     cv.style.width = w + "px"; cv.style.height = h + "px";
     cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, -1000, 1000);
-    size = Math.max(110, Math.min(210, w * .24)); g.scale.setScalar(size); half = size * .62;
+    size = Math.max(110, Math.min(210, w * .24)); g.scale.setScalar(size); half = size * .62; sh.style.width = size * 1.2 + "px"; sh.style.height = size * .26 + "px";
     px = Math.min(Math.max(px ?? half, half), w - half); py = Math.min(Math.max(py ?? half, half), h - half);
   };
   fit(); px = half + Math.random() * (w - 2 * half); py = half + Math.random() * (h - 2 * half);
@@ -40,9 +49,10 @@ async function main() {
     }
     requestAnimationFrame(loop);
   }
-  const label = () => { btn.textContent = paused ? "Play background animation" : "Pause background animation"; btn.setAttribute("aria-pressed", String(paused)) };
+  const label = () => { const t = paused ? "Play background animation" : "Pause background animation"; btn.setAttribute("aria-label", t); btn.title = t; btn.setAttribute("aria-pressed", String(paused)) };
   btn.onclick = () => { paused = !paused; label() }; label();
   addEventListener("resize", () => { fit(); draw() });
   document.getElementById("bounce")?.remove(); requestAnimationFrame(loop);
 }
-main().catch(() => { host.remove(); const s = document.createElement("script"); s.src = "bounce.js"; document.body.appendChild(s) });
+const lite = (navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || matchMedia("(prefers-reduced-data: reduce)").matches;
+(lite ? Promise.reject(new Error("lite")) : main()).catch(() => { btn.classList.remove("mini"); document.getElementById("cubeShadow")?.remove(); btn.textContent = ""; host.remove(); const s = document.createElement("script"); s.src = "bounce.js"; document.body.appendChild(s) });

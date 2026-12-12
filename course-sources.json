@@ -1,0 +1,16 @@
+{
+  "keywords": [
+    "course",
+    "certificate",
+    "certification",
+    "free",
+    "training"
+  ],
+  "sources": [
+    {
+      "name": "freeCodeCamp: articles on online courses",
+      "url": "https://www.freecodecamp.org/news/tag/online-courses/rss/",
+      "enabled": true
+    }
+  ]
+}

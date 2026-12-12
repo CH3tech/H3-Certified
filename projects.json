@@ -1,8 +1,148 @@
 [
- {"id":"p1","title":"Personal data dashboard","summary":"Analyze a public dataset and present your findings in a simple dashboard.","requires":["c26","c19"]},
- {"id":"p2","title":"AI assistant prototype","summary":"Prototype a chatbot that answers questions about a topic you choose.","requires":["c24","c27","c21"]},
- {"id":"p3","title":"Website for a student club","summary":"Build and promote a simple site for a club or event.","requires":["c18","c14"]},
- {"id":"p4","title":"Marketing campaign plan","summary":"Plan a small campaign for a real or imaginary product, with a budget and goals.","requires":["c14","c17","c23"]},
- {"id":"p5","title":"Home network security checklist","summary":"Audit a home network and write a plain-language security checklist.","requires":["c16","c25"]},
- {"id":"p6","title":"Engineering calculation notebook","summary":"Solve an engineering problem in MATLAB and Python and compare results.","requires":["c07","c08"]}
+ {
+  "id": "p1",
+  "title": "Personal data dashboard",
+  "summary": "Analyze a public dataset and present your findings in a simple dashboard.",
+  "requires": [
+   "c26",
+   "c19"
+  ]
+ },
+ {
+  "id": "p2",
+  "title": "AI assistant prototype",
+  "summary": "Prototype a chatbot that answers questions about a topic you choose.",
+  "requires": [
+   "c24",
+   "c27",
+   "c21"
+  ]
+ },
+ {
+  "id": "p3",
+  "title": "Website for a student club",
+  "summary": "Build and promote a simple site for a club or event.",
+  "requires": [
+   "c18",
+   "c14"
+  ]
+ },
+ {
+  "id": "p4",
+  "title": "Marketing campaign plan",
+  "summary": "Plan a small campaign for a real or imaginary product, with a budget and goals.",
+  "requires": [
+   "c14",
+   "c17",
+   "c23"
+  ]
+ },
+ {
+  "id": "p5",
+  "title": "Home network security checklist",
+  "summary": "Audit a home network and write a plain-language security checklist.",
+  "requires": [
+   "c16",
+   "c25"
+  ]
+ },
+ {
+  "id": "p6",
+  "title": "Engineering calculation notebook",
+  "summary": "Solve an engineering problem in MATLAB and Python and compare results.",
+  "requires": [
+   "c07",
+   "c08"
+  ]
+ },
+ {
+  "id": "auto-c01",
+  "title": "AI mini-project: Agentic AI Explained",
+  "summary": "Build a small demo that uses what you learned in Agentic AI Explained, then write up what worked and what didn't.",
+  "requires": [
+   "c01"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c02",
+  "title": "Engineering mini-project: Getting Started With Digital Twin (Scene Assembly)",
+  "summary": "Solve one real engineering problem using what you learned in Getting Started With Digital Twin (Scene Assembly), and document your method and results.",
+  "requires": [
+   "c02"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c03",
+  "title": "Engineering mini-project: Building Robot in Isaac Sim",
+  "summary": "Solve one real engineering problem using what you learned in Building Robot in Isaac Sim, and document your method and results.",
+  "requires": [
+   "c03"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c04",
+  "title": "AI mini-project: AI for All: From Basics to GenAI Practice",
+  "summary": "Build a small demo that uses what you learned in AI for All: From Basics to GenAI Practice, then write up what worked and what didn't.",
+  "requires": [
+   "c04"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c06",
+  "title": "Engineering mini-project: A Beginner's Guide to Autonomous Robots",
+  "summary": "Solve one real engineering problem using what you learned in A Beginner's Guide to Autonomous Robots, and document your method and results.",
+  "requires": [
+   "c06"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "p1-l2",
+  "title": "Personal data dashboard (Level 2)",
+  "summary": "Harder version. Analyze a public dataset and present your findings in a simple dashboard. Then extend it using IBM SkillsBuild, and document your design choices.",
+  "requires": [
+   "c26",
+   "c19",
+   "c15"
+  ],
+  "level": 2,
+  "base": "p1",
+  "auto": true
+ },
+ {
+  "id": "p2-l2",
+  "title": "AI assistant prototype (Level 2)",
+  "summary": "Harder version. Prototype a chatbot that answers questions about a topic you choose. Then extend it using Agentic AI Explained, and document your design choices.",
+  "requires": [
+   "c24",
+   "c27",
+   "c21",
+   "c01"
+  ],
+  "level": 2,
+  "base": "p2",
+  "auto": true
+ },
+ {
+  "id": "p3-l2",
+  "title": "Website for a student club (Level 2)",
+  "summary": "Harder version. Build and promote a simple site for a club or event. Then extend it using Python Essentials 1, and document your design choices.",
+  "requires": [
+   "c18",
+   "c14",
+   "c08"
+  ],
+  "level": 2,
+  "base": "p3",
+  "auto": true
+ }
 ]
