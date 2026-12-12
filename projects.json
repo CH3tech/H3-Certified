@@ -144,5 +144,105 @@
   "level": 2,
   "base": "p3",
   "auto": true
+ },
+ {
+  "id": "auto-c12",
+  "title": "Business mini-project: Financial Markets (Yale)",
+  "summary": "Write a one-page analysis of a real company or deal using what you learned in Financial Markets (Yale).",
+  "requires": [
+   "c12"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c13",
+  "title": "Coding mini-project: CS50 (Harvard)",
+  "summary": "Build a small working program or web page using what you learned in CS50 (Harvard), and publish the code.",
+  "requires": [
+   "c13"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c20",
+  "title": "Learning mini-project: OpenLearn",
+  "summary": "Teach what you learned in OpenLearn to someone else by writing a short guide with examples.",
+  "requires": [
+   "c20"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c22",
+  "title": "Security mini-project: SONiC Essentials by NVIDIA",
+  "summary": "Audit a small setup, such as a home network, using what you learned in SONiC Essentials by NVIDIA, and write a plain-language checklist.",
+  "requires": [
+   "c22"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c28",
+  "title": "Cloud mini-project: Introduction to Generative AI: Art of the Possible",
+  "summary": "Design a simple cloud architecture for a small app using what you learned in Introduction to Generative AI: Art of the Possible, and explain your choices.",
+  "requires": [
+   "c28"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c29",
+  "title": "AI mini-project: Generative AI Basics",
+  "summary": "Build a small demo that uses what you learned in Generative AI Basics, then write up what worked and what didn't.",
+  "requires": [
+   "c29"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "p4-l2",
+  "title": "Marketing campaign plan (Level 2)",
+  "summary": "Harder version. Plan a small campaign for a real or imaginary product, with a budget and goals. Then extend it using Semrush Academy Certifications, and document your design choices.",
+  "requires": [
+   "c14",
+   "c17",
+   "c23",
+   "c40"
+  ],
+  "level": 2,
+  "base": "p4",
+  "auto": true
+ },
+ {
+  "id": "p5-l2",
+  "title": "Home network security checklist (Level 2)",
+  "summary": "Harder version. Audit a home network and write a plain-language security checklist. Then extend it using SONiC Essentials by NVIDIA, and document your design choices.",
+  "requires": [
+   "c16",
+   "c25",
+   "c22"
+  ],
+  "level": 2,
+  "base": "p5",
+  "auto": true
+ },
+ {
+  "id": "p6-l2",
+  "title": "Engineering calculation notebook (Level 2)",
+  "summary": "Harder version. Solve an engineering problem in MATLAB and Python and compare results. Then extend it using Getting Started With Digital Twin (Scene Assembly), and document your design choices.",
+  "requires": [
+   "c07",
+   "c08",
+   "c02"
+  ],
+  "level": 2,
+  "base": "p6",
+  "auto": true
  }
 ]
