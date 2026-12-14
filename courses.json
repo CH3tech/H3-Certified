@@ -3,7 +3,7 @@
   "id": "c01",
   "title": "Agentic AI Explained",
   "provider": "NVIDIA DLI",
-  "details": "1 hour \u2022 Medium",
+  "details": "1 hour • Medium",
   "category": "AI",
   "paid": false,
   "costNote": "",
@@ -11,13 +11,14 @@
   "altLink": "https://www.nvidia.com/ai-essentials",
   "resumeLine": "Completed Agentic AI Explained (NVIDIA DLI)",
   "linkStatus": "course-confirmed; link seen on a third-party site only",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c02",
   "title": "Getting Started With Digital Twin (Scene Assembly)",
   "provider": "NVIDIA",
-  "details": "Self-paced \u2022 Beginner",
+  "details": "Self-paced • Beginner",
   "category": "Engineering",
   "paid": false,
   "costNote": "",
@@ -25,13 +26,14 @@
   "altLink": "https://docs.nvidia.com/learning/physical-ai/assembling-digital-twins/latest/index.html",
   "resumeLine": "Completed Getting Started With Digital Twin (Scene Assembly) (NVIDIA)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c03",
   "title": "Building Robot in Isaac Sim",
   "provider": "NVIDIA",
-  "details": "Self-paced \u2022 Beginner",
+  "details": "Self-paced • Beginner",
   "category": "Engineering",
   "paid": false,
   "costNote": "",
@@ -45,7 +47,7 @@
   "id": "c04",
   "title": "AI for All: From Basics to GenAI Practice",
   "provider": "NVIDIA Academy",
-  "details": "3 hours \u2022 Beginner",
+  "details": "3 hours • Beginner",
   "category": "AI",
   "paid": false,
   "costNote": "",
@@ -54,13 +56,13 @@
   "resumeLine": "Completed AI for All: From Basics to GenAI Practice (NVIDIA Academy)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-12"
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c05",
   "title": "An Introduction to Developing With NVIDIA Omniverse",
   "provider": "NVIDIA DLI",
-  "details": "2 hours \u2022 'Not for everyone'",
+  "details": "2 hours • 'Not for everyone'",
   "category": "Engineering",
   "paid": false,
   "costNote": "",
@@ -69,13 +71,14 @@
   "resumeLine": "Completed An Introduction to Developing With NVIDIA Omniverse (NVIDIA DLI)",
   "linkStatus": "hidden: course title could not be confirmed on NVIDIA's site",
   "added": "2026-11-24",
-  "hidden": true
+  "hidden": true,
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c06",
   "title": "A Beginner's Guide to Autonomous Robots",
   "provider": "NVIDIA DLI",
-  "details": "1 hour \u2022 Beginner",
+  "details": "1 hour • Beginner",
   "category": "Engineering",
   "paid": false,
   "costNote": "",
@@ -84,7 +87,7 @@
   "resumeLine": "Completed A Beginner's Guide to Autonomous Robots (NVIDIA DLI)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-12"
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c07",
@@ -98,7 +101,8 @@
   "altLink": "https://www.mathworks.com/learn/tutorials/matlab-onramp.html",
   "resumeLine": "Completed MATLAB Onramp (MathWorks)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c08",
@@ -112,7 +116,8 @@
   "altLink": "https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html",
   "resumeLine": "Completed Python Essentials 1 (Cisco Networking Academy)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c09",
@@ -126,41 +131,44 @@
   "altLink": "https://learn.microsoft.com/en-us/credentials/certifications/mos-excel-2019",
   "resumeLine": "Completed Microsoft Office Specialist: Excel Associate (Microsoft)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c10",
-  "title": "CSWA \u2013 Certified SOLIDWORKS Associate",
-  "provider": "Dassault Syst\u00e8mes / SOLIDWORKS",
+  "title": "CSWA – Certified SOLIDWORKS Associate",
+  "provider": "Dassault Systèmes / SOLIDWORKS",
   "details": "Exam ~$30 per video; may be free via school",
   "category": "Engineering",
   "paid": true,
   "costNote": "Exam fee (about $30 per the source video; check SOLIDWORKS). Some schools cover it.",
   "link": "https://www.solidworks.com/certifications/mechanical-design-cswa-mechanical-design",
   "altLink": "https://www.solidworks.com/certification",
-  "resumeLine": "Completed CSWA \u2013 Certified SOLIDWORKS Associate (Dassault Syst\u00e8mes / SOLIDWORKS)",
+  "resumeLine": "Completed CSWA – Certified SOLIDWORKS Associate (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c11",
-  "title": "CSWP \u2013 Certified SOLIDWORKS Professional",
-  "provider": "Dassault Syst\u00e8mes / SOLIDWORKS",
+  "title": "CSWP – Certified SOLIDWORKS Professional",
+  "provider": "Dassault Systèmes / SOLIDWORKS",
   "details": "Next level after CSWA",
   "category": "Engineering",
   "paid": true,
   "costNote": "Exam fee. Check SOLIDWORKS for current price.",
   "link": "https://www.solidworks.com/certification",
   "altLink": "",
-  "resumeLine": "Completed CSWP \u2013 Certified SOLIDWORKS Professional (Dassault Syst\u00e8mes / SOLIDWORKS)",
+  "resumeLine": "Completed CSWP – Certified SOLIDWORKS Professional (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c12",
   "title": "Financial Markets (Yale)",
   "provider": "Yale / Coursera",
-  "details": "3 weeks at 10 hours a week \u2022 Beginner \u2022 Yale University",
+  "details": "3 weeks at 10 hours a week • Beginner • Yale University",
   "category": "Business",
   "paid": false,
   "costNote": "Certificate is paid; check on Coursera whether free auditing is available.",
@@ -169,7 +177,7 @@
   "resumeLine": "Completed Financial Markets (Yale) (Yale / Coursera)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-12"
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c13",
@@ -183,13 +191,14 @@
   "altLink": "",
   "resumeLine": "Completed CS50 (Harvard) (Harvard)",
   "linkStatus": "unverified",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c14",
   "title": "Fundamentals of Digital Marketing",
   "provider": "Google",
-  "details": "About 40 hours per Skillshop \u2022 Beginner \u2022 digital award on completion",
+  "details": "About 40 hours per Skillshop • Beginner • digital award on completion",
   "category": "Marketing",
   "paid": false,
   "costNote": "Moved from Google Digital Garage to Google Skillshop.",
@@ -198,7 +207,7 @@
   "resumeLine": "Completed Fundamentals of Digital Marketing (Google)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-12"
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c15",
@@ -212,7 +221,8 @@
   "altLink": "",
   "resumeLine": "Completed IBM SkillsBuild (IBM)",
   "linkStatus": "unverified",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c16",
@@ -226,7 +236,8 @@
   "altLink": "https://www.netacad.com/",
   "resumeLine": "Completed Cisco Networking Academy (Cisco)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c17",
@@ -240,7 +251,8 @@
   "altLink": "",
   "resumeLine": "Completed HubSpot Academy (HubSpot)",
   "linkStatus": "unverified",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c18",
@@ -254,7 +266,8 @@
   "altLink": "",
   "resumeLine": "Completed freeCodeCamp (freeCodeCamp)",
   "linkStatus": "unverified",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c19",
@@ -311,7 +324,8 @@
   "altLink": "",
   "resumeLine": "Completed SONiC Essentials by NVIDIA (NVIDIA Academy)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c23",
@@ -325,13 +339,14 @@
   "altLink": "https://agencies.facebookblueprint.com/student/collection/515315/path/582107",
   "resumeLine": "Completed Optimize your campaign with Meta Advantage+ (Meta Blueprint)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c24",
   "title": "Introduction to Generative AI",
   "provider": "Google Cloud Skills Boost",
-  "details": "Free, ~45 min \u2013 1 hour",
+  "details": "Free, ~45 min – 1 hour",
   "category": "AI",
   "paid": false,
   "costNote": "",
@@ -339,21 +354,23 @@
   "altLink": "https://www.coursera.org/learn/introduction-to-generative-ai",
   "resumeLine": "Completed Introduction to Generative AI (Google Cloud Skills Boost)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c25",
-  "title": "Deloitte Australia \u2013 Cyber Job Simulation",
+  "title": "Deloitte Australia – Cyber Job Simulation",
   "provider": "Forage / Deloitte",
-  "details": "Free, 30\u201360 min",
+  "details": "Free, 30–60 min",
   "category": "Networking & Security",
   "paid": false,
   "costNote": "",
   "link": "https://www.theforage.com/simulations/deloitte-au/cyber-c1e3",
   "altLink": "",
-  "resumeLine": "Completed Deloitte Australia \u2013 Cyber Job Simulation (Forage / Deloitte)",
+  "resumeLine": "Completed Deloitte Australia – Cyber Job Simulation (Forage / Deloitte)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c26",
@@ -367,7 +384,8 @@
   "altLink": "",
   "resumeLine": "Completed Getting Started with Data (IBM SkillsBuild)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c27",
@@ -381,7 +399,8 @@
   "altLink": "",
   "resumeLine": "Completed Introduction to generative AI and agents (Microsoft Learn)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c28",
@@ -395,7 +414,8 @@
   "altLink": "https://www.coursera.org/learn/aws-introduction-to-generative-ai-art-of-the-possible",
   "resumeLine": "Completed Introduction to Generative AI: Art of the Possible (AWS Skill Builder)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c29",
@@ -409,7 +429,8 @@
   "altLink": "",
   "resumeLine": "Completed Generative AI Basics (Salesforce Trailhead)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c30",
@@ -423,11 +444,12 @@
   "altLink": "",
   "resumeLine": "Completed Artificial Intelligence (free AI course) (Simplilearn SkillUp)",
   "linkStatus": "unverified",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c31",
-  "title": "J.P. Morgan \u2013 Investment Banking Job Simulation",
+  "title": "J.P. Morgan – Investment Banking Job Simulation",
   "provider": "Forage / J.P. Morgan",
   "details": "Free, certificate of completion",
   "category": "Business",
@@ -435,9 +457,10 @@
   "costNote": "",
   "link": "https://www.theforage.com/simulations/jpmorgan/investment-banking-hkyd",
   "altLink": "",
-  "resumeLine": "Completed J.P. Morgan \u2013 Investment Banking Job Simulation (Forage / J.P. Morgan)",
+  "resumeLine": "Completed J.P. Morgan – Investment Banking Job Simulation (Forage / J.P. Morgan)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-24"
+  "added": "2026-11-24",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c32",
@@ -451,13 +474,14 @@
   "altLink": "https://learn.microsoft.com/training/azure/",
   "resumeLine": "Completed Microsoft Azure Fundamentals (AZ-900) learning paths (Microsoft Learn)",
   "linkStatus": "found-in-search",
-  "added": "2026-11-30"
+  "added": "2026-11-30",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c33",
   "title": "AWS Cloud Practitioner Essentials",
   "provider": "AWS Skill Builder",
-  "details": "About 6 hours \u2022 Beginner \u2022 free course; the AWS exam is separate and paid",
+  "details": "About 6 hours • Beginner • free course; the AWS exam is separate and paid",
   "category": "Cloud",
   "paid": false,
   "costNote": "",
@@ -465,13 +489,14 @@
   "altLink": "",
   "resumeLine": "Completed AWS Cloud Practitioner Essentials (AWS Skill Builder)",
   "linkStatus": "unverified",
-  "added": "2026-11-30"
+  "added": "2026-11-30",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c34",
   "title": "Cybersecurity Essentials",
   "provider": "Cisco Networking Academy (Skills for All)",
-  "details": "Free \u2022 self-paced \u2022 check Skills for All for current length and credential",
+  "details": "Free • self-paced • check Skills for All for current length and credential",
   "category": "Networking & Security",
   "paid": false,
   "costNote": "",
@@ -479,13 +504,14 @@
   "altLink": "",
   "resumeLine": "Completed Cybersecurity Essentials (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed (Cisco course list)",
-  "added": "2026-11-30"
+  "added": "2026-11-30",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c35",
   "title": "Networking Basics",
   "provider": "Cisco Networking Academy (Skills for All)",
-  "details": "Free \u2022 Beginner",
+  "details": "Free • Beginner",
   "category": "Networking & Security",
   "paid": false,
   "costNote": "",
@@ -494,13 +520,13 @@
   "resumeLine": "Completed Networking Basics (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed",
   "added": "2026-11-30",
-  "lastChecked": "2026-12-12"
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c36",
   "title": "Hugging Face LLM Course",
   "provider": "Hugging Face",
-  "details": "Free, self-paced, no ads \u2022 covers LLMs, fine-tuning and Transformers",
+  "details": "Free, self-paced, no ads • covers LLMs, fine-tuning and Transformers",
   "category": "AI",
   "paid": false,
   "costNote": "",
@@ -508,13 +534,14 @@
   "altLink": "https://huggingface.co/learn",
   "resumeLine": "Completed Hugging Face LLM Course (Hugging Face)",
   "linkStatus": "found-in-search",
-  "added": "2026-12-02"
+  "added": "2026-12-02",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c37",
   "title": "DeepLearning.AI Short Courses",
   "provider": "DeepLearning.AI",
-  "details": "Free short courses \u2022 completion gives an in-account Accomplishment, not an official certificate",
+  "details": "Free short courses • completion gives an in-account Accomplishment, not an official certificate",
   "category": "AI",
   "paid": false,
   "costNote": "Official certificates need a paid plan or the Coursera versions.",
@@ -528,7 +555,7 @@
   "id": "c38",
   "title": "MongoDB Skill Badges",
   "provider": "MongoDB University",
-  "details": "Free \u2022 about 1 to 1.5 hours each \u2022 Credly badge after a 10-question skill check",
+  "details": "Free • about 1 to 1.5 hours each • Credly badge after a 10-question skill check",
   "category": "Data",
   "paid": false,
   "costNote": "",
@@ -536,13 +563,14 @@
   "altLink": "",
   "resumeLine": "Completed MongoDB Skill Badges (MongoDB University)",
   "linkStatus": "found-in-search",
-  "added": "2026-12-02"
+  "added": "2026-12-02",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c39",
   "title": "CodeSignal Learn",
   "provider": "CodeSignal",
-  "details": "Free tier \u2022 hands-on coding courses with course certificates",
+  "details": "Free tier • hands-on coding courses with course certificates",
   "category": "Programming",
   "paid": false,
   "costNote": "The free tier has limits; the paid upgrade is optional.",
@@ -550,13 +578,14 @@
   "altLink": "",
   "resumeLine": "Completed CodeSignal Learn (CodeSignal)",
   "linkStatus": "found-in-search",
-  "added": "2026-12-02"
+  "added": "2026-12-02",
+  "lastChecked": "2026-12-14"
  },
  {
   "id": "c40",
   "title": "Semrush Academy Certifications",
   "provider": "Semrush Academy",
-  "details": "Free courses and certificates in SEO and digital marketing \u2022 certificates expire",
+  "details": "Free courses and certificates in SEO and digital marketing • certificates expire",
   "category": "Marketing",
   "paid": false,
   "costNote": "",
@@ -564,6 +593,7 @@
   "altLink": "https://www.semrush.com/academy/",
   "resumeLine": "Completed Semrush Academy Certifications (Semrush Academy)",
   "linkStatus": "found-in-search",
-  "added": "2026-12-02"
+  "added": "2026-12-02",
+  "lastChecked": "2026-12-14"
  }
 ]
