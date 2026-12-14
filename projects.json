@@ -244,5 +244,101 @@
   "level": 2,
   "base": "p6",
   "auto": true
+ },
+ {
+  "id": "auto-c30",
+  "title": "AI mini-project: Artificial Intelligence (free AI course)",
+  "summary": "Build a small demo that uses what you learned in Artificial Intelligence (free AI course), then write up what worked and what didn't.",
+  "requires": [
+   "c30"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c31",
+  "title": "Business mini-project: J.P. Morgan – Investment Banking Job Simulation",
+  "summary": "Write a one-page analysis of a real company or deal using what you learned in J.P. Morgan – Investment Banking Job Simulation.",
+  "requires": [
+   "c31"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c32",
+  "title": "Cloud mini-project: Microsoft Azure Fundamentals (AZ-900) learning paths",
+  "summary": "Design a simple cloud architecture for a small app using what you learned in Microsoft Azure Fundamentals (AZ-900) learning paths, and explain your choices.",
+  "requires": [
+   "c32"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c33",
+  "title": "Cloud mini-project: AWS Cloud Practitioner Essentials",
+  "summary": "Design a simple cloud architecture for a small app using what you learned in AWS Cloud Practitioner Essentials, and explain your choices.",
+  "requires": [
+   "c33"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c34",
+  "title": "Security mini-project: Cybersecurity Essentials",
+  "summary": "Audit a small setup, such as a home network, using what you learned in Cybersecurity Essentials, and write a plain-language checklist.",
+  "requires": [
+   "c34"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c35",
+  "title": "Security mini-project: Networking Basics",
+  "summary": "Audit a small setup, such as a home network, using what you learned in Networking Basics, and write a plain-language checklist.",
+  "requires": [
+   "c35"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c01-l2",
+  "title": "AI mini-project: Agentic AI Explained (Level 2)",
+  "summary": "Harder version. Build a small demo that uses what you learned in Agentic AI Explained, then write up what worked and what didn't. Then extend it using AI for All: From Basics to GenAI Practice, and document your design choices.",
+  "requires": [
+   "c01",
+   "c04"
+  ],
+  "level": 2,
+  "base": "auto-c01",
+  "auto": true
+ },
+ {
+  "id": "auto-c02-l2",
+  "title": "Engineering mini-project: Getting Started With Digital Twin (Scene Assembly) (Level 2)",
+  "summary": "Harder version. Solve one real engineering problem using what you learned in Getting Started With Digital Twin (Scene Assembly), and document your method and results. Then extend it using Building Robot in Isaac Sim, and document your design choices.",
+  "requires": [
+   "c02",
+   "c03"
+  ],
+  "level": 2,
+  "base": "auto-c02",
+  "auto": true
+ },
+ {
+  "id": "auto-c03-l2",
+  "title": "Engineering mini-project: Building Robot in Isaac Sim (Level 2)",
+  "summary": "Harder version. Solve one real engineering problem using what you learned in Building Robot in Isaac Sim, and document your method and results. Then extend it using Getting Started With Digital Twin (Scene Assembly), and document your design choices.",
+  "requires": [
+   "c03",
+   "c02"
+  ],
+  "level": 2,
+  "base": "auto-c03",
+  "auto": true
  }
 ]
