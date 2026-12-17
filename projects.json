@@ -340,5 +340,83 @@
   "level": 2,
   "base": "auto-c03",
   "auto": true
+ },
+ {
+  "id": "auto-c36",
+  "title": "AI mini-project: Hugging Face LLM Course",
+  "summary": "Build a small demo that uses what you learned in Hugging Face LLM Course, then write up what worked and what didn't.",
+  "requires": [
+   "c36"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c37",
+  "title": "AI mini-project: DeepLearning.AI Short Courses",
+  "summary": "Build a small demo that uses what you learned in DeepLearning.AI Short Courses, then write up what worked and what didn't.",
+  "requires": [
+   "c37"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c38",
+  "title": "Data mini-project: MongoDB Skill Badges",
+  "summary": "Pick a public dataset, answer one question with what you learned in MongoDB Skill Badges, and present the result with a chart.",
+  "requires": [
+   "c38"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c39",
+  "title": "Coding mini-project: CodeSignal Learn",
+  "summary": "Build a small working program or web page using what you learned in CodeSignal Learn, and publish the code.",
+  "requires": [
+   "c39"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c04-l2",
+  "title": "AI mini-project: AI for All: From Basics to GenAI Practice (Level 2)",
+  "summary": "Harder version. Build a small demo that uses what you learned in AI for All: From Basics to GenAI Practice, then write up what worked and what didn't. Then extend it using Agentic AI Explained, and document your design choices.",
+  "requires": [
+   "c04",
+   "c01"
+  ],
+  "level": 2,
+  "base": "auto-c04",
+  "auto": true
+ },
+ {
+  "id": "auto-c06-l2",
+  "title": "Engineering mini-project: A Beginner's Guide to Autonomous Robots (Level 2)",
+  "summary": "Harder version. Solve one real engineering problem using what you learned in A Beginner's Guide to Autonomous Robots, and document your method and results. Then extend it using Getting Started With Digital Twin (Scene Assembly), and document your design choices.",
+  "requires": [
+   "c06",
+   "c02"
+  ],
+  "level": 2,
+  "base": "auto-c06",
+  "auto": true
+ },
+ {
+  "id": "p1-l3",
+  "title": "Personal data dashboard (Level 3)",
+  "summary": "Harder version. Analyze a public dataset and present your findings in a simple dashboard. Then extend it using MongoDB Skill Badges, and document your design choices.",
+  "requires": [
+   "c26",
+   "c19",
+   "c15",
+   "c38"
+  ],
+  "level": 3,
+  "base": "p1-l2",
+  "auto": true
  }
 ]
