@@ -5,11 +5,7 @@ const $ = i => document.getElementById(i);
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
-<<<<<<< HEAD
-let REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
-=======
 const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
->>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md)." };
@@ -59,18 +55,6 @@ function card(c) {
 function browse(a) {
   const fr = courses.filter(c => !c.paid), pd = courses.filter(c => c.paid);
   const qi = mk("input"); qi.type = "search"; qi.placeholder = "Search bar"; qi.value = q; qi.setAttribute("aria-label", "Search courses or providers");
-<<<<<<< HEAD
-  qi.oninput = () => { q = qi.value.toLowerCase(); render(); const n = $("app").querySelector("input[type=search]"); n.focus(); n.setSelectionRange(99, 99) };
-  const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price");
-  [["All", "Field"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
-  [["all", "Price"], ["free", "Free"], ["paid", "Paid"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; ps.appendChild(o) });
-  cs.value = cat; ps.value = cost; cs.onchange = () => { cat = cs.value; render() }; ps.onchange = () => { cost = ps.value; render() };
-  const sel = (label, el) => { const w = mk("label", "sel"); w.appendChild(mk("span", "sel-l", label)); w.appendChild(el); return w }; cs.classList.toggle("active", cat !== "All"); ps.classList.toggle("active", cost !== "all"); row.appendChild(sel("Field", cs)); row.appendChild(sel("Price", ps)); a.appendChild(qi); a.appendChild(row);
-  const so = mk("select"); so.setAttribute("aria-label", "Sort"); [["default", "Sort: default"], ["new", "Sort: newest first"], ["az", "Sort: A to Z"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; so.appendChild(o) }); so.value = sortBy; so.onchange = () => { sortBy = so.value; render() }; so.classList.toggle("active", sortBy !== "default"); row.appendChild(sel("Sort", so));
-  a.appendChild(mk("p", "note", "Free: costs nothing to take (some providers charge only for an optional verified certificate). Paid: needs an exam or enrollment fee."));
-  const f = c => (cat === "All" || c.category === cat) && (!q || (c.title + " " + c.provider).toLowerCase().includes(q));
-  [["free", "Free programs", fr], ["paid", "Paid programs", pd]].forEach(([t, h, L]) => { if (cost !== "all" && cost !== t) return; a.appendChild(mk("h2", null, h)); const v = L.filter(f).sort(srt); if (!v.length) a.appendChild(mk("p", "note", "Nothing matches.")); v.forEach(c => a.appendChild(card(c))) });
-=======
   qi.oninput = () => { q = qi.value.toLowerCase(); pageHome = 1; render(); const n = $("app").querySelector("input[type=search]"); n.focus(); n.setSelectionRange(99, 99) };
   const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price");
   [["All", "Field"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
@@ -85,7 +69,6 @@ function browse(a) {
   if (!all.length) a.appendChild(mk("p", "note", "Nothing matches.")); else a.appendChild(mk("p", "note", pageInfo(all.length, pageHome)));
   let last = ""; all.slice((pageHome - 1) * PER, pageHome * PER).forEach(({ c, h }) => { if (h !== last) { a.appendChild(mk("h2", null, h)); last = h } a.appendChild(card(c)) });
   pager(a, all.length, pageHome, p => { pageHome = p; render(); window.scrollTo({ top: 0 }) });
->>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
 }
 async function loadHtml(a, url, fallback, tab) {
   const d = mk("div", "box"); a.appendChild(d);
@@ -183,12 +166,8 @@ function library(a) {
   a.appendChild(mk("h2", null, "My library"));
   if (!user) { a.appendChild(mk("p", "note", "Sign in to save programs and build your library.")); const b = mk("button", "btn", "Sign in"); b.onclick = () => { location.hash = "account" }; a.appendChild(b); return }
   const L = courses.filter(c => (mine[c.id] || {}).saved); if (!L.length) a.appendChild(mk("p", "note", "Nothing saved yet. Use “Add to library” on any program in Browse."));
-<<<<<<< HEAD
-  L.forEach(c => {
-=======
   const lp = Math.max(1, Math.ceil(L.length / PER)); if (pageLib > lp) pageLib = lp; if (L.length > PER) a.appendChild(mk("p", "note", pageInfo(L.length, pageLib)));
   L.slice((pageLib - 1) * PER, pageLib * PER).forEach(c => {
->>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
     a.appendChild(card(c)); const m = mine[c.id] || {}, w = mk("div", "box"); w.style.marginTop = "-6px";
     const st = mk("select"); st.setAttribute("aria-label", "Status for " + c.title); st.style.cssText = "width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx)";
     [["saved", "Saved"], ["progress", "In progress"], ["completed", "Completed"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; st.appendChild(o) });
@@ -198,10 +177,7 @@ function library(a) {
     const nt = mk("textarea"); nt.rows = 2; nt.maxLength = 300; nt.placeholder = "Private notes"; nt.value = m.note || ""; nt.setAttribute("aria-label", "Notes for " + c.title); nt.style.marginTop = "8px"; nt.onchange = () => put(c.id, { note: nt.value.trim() });
     [st, dt, nt].forEach(e => w.appendChild(e)); a.appendChild(w)
   });
-<<<<<<< HEAD
-=======
   pager(a, L.length, pageLib, p => { pageLib = p; render(); window.scrollTo({ top: 0 }) });
->>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
 }
 function legal(a, k) { a.appendChild(mk("h2", null, k === "privacy" ? "Privacy policy" : "Terms & disclaimer")); loadHtml(a, "content/" + k + ".html", "Coming soon.", k) }
 const isNew = c => c.added && (Date.now() - new Date(c.added)) < 14 * 864e5;

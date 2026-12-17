@@ -5,11 +5,7 @@ Nothing is read from Firebase when a page loads. Reviews load per course when "R
 
 ## 2. Project email
 1. Create a new, separate email address for the project (for example a new Gmail or Proton account).
-<<<<<<< HEAD
-2. Replace `[YOUR EMAIL]` in `content/privacy.html` and `content/terms.html`.
-=======
 2. Done: `H3.tech.inc@gmail.com` is now in `content/privacy.html` and `content/terms.html`. Still to fill in: the operator name `[YOUR NAME OR ORGANIZATION]` in `content/privacy.html`.
->>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
 3. Use the same address for the Adzuna and USAJOBS sign-ups and as the Support contact.
 
 ## 3. Soft launch (5 to 10 students)
