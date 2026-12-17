@@ -144,6 +144,7 @@
   "level": 2,
   "base": "p3",
   "auto": true
+<<<<<<< HEAD
  },
  {
   "id": "auto-c12",
@@ -340,5 +341,7 @@
   "level": 2,
   "base": "auto-c03",
   "auto": true
+=======
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  }
 ]

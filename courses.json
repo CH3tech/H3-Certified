@@ -11,8 +11,12 @@
   "altLink": "https://www.nvidia.com/ai-essentials",
   "resumeLine": "Completed Agentic AI Explained (NVIDIA DLI)",
   "linkStatus": "course-confirmed; link seen on a third-party site only",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c02",
@@ -26,8 +30,12 @@
   "altLink": "https://docs.nvidia.com/learning/physical-ai/assembling-digital-twins/latest/index.html",
   "resumeLine": "Completed Getting Started With Digital Twin (Scene Assembly) (NVIDIA)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c03",
@@ -56,7 +64,11 @@
   "resumeLine": "Completed AI for All: From Basics to GenAI Practice (NVIDIA Academy)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
+<<<<<<< HEAD
   "lastChecked": "2026-12-14"
+=======
+  "lastChecked": "2026-12-12"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c05",
@@ -71,8 +83,12 @@
   "resumeLine": "Completed An Introduction to Developing With NVIDIA Omniverse (NVIDIA DLI)",
   "linkStatus": "hidden: course title could not be confirmed on NVIDIA's site",
   "added": "2026-11-24",
+<<<<<<< HEAD
   "hidden": true,
   "lastChecked": "2026-12-14"
+=======
+  "hidden": true
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c06",
@@ -87,7 +103,11 @@
   "resumeLine": "Completed A Beginner's Guide to Autonomous Robots (NVIDIA DLI)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
+<<<<<<< HEAD
   "lastChecked": "2026-12-14"
+=======
+  "lastChecked": "2026-12-12"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c07",
@@ -101,8 +121,12 @@
   "altLink": "https://www.mathworks.com/learn/tutorials/matlab-onramp.html",
   "resumeLine": "Completed MATLAB Onramp (MathWorks)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c08",
@@ -116,8 +140,12 @@
   "altLink": "https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html",
   "resumeLine": "Completed Python Essentials 1 (Cisco Networking Academy)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c09",
@@ -131,8 +159,12 @@
   "altLink": "https://learn.microsoft.com/en-us/credentials/certifications/mos-excel-2019",
   "resumeLine": "Completed Microsoft Office Specialist: Excel Associate (Microsoft)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c10",
@@ -144,10 +176,16 @@
   "costNote": "Exam fee (about $30 per the source video; check SOLIDWORKS). Some schools cover it.",
   "link": "https://www.solidworks.com/certifications/mechanical-design-cswa-mechanical-design",
   "altLink": "https://www.solidworks.com/certification",
+<<<<<<< HEAD
   "resumeLine": "Completed CSWA – Certified SOLIDWORKS Associate (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "resumeLine": "Completed CSWA \u2013 Certified SOLIDWORKS Associate (Dassault Syst\u00e8mes / SOLIDWORKS)",
+  "linkStatus": "found-in-search",
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c11",
@@ -159,16 +197,26 @@
   "costNote": "Exam fee. Check SOLIDWORKS for current price.",
   "link": "https://www.solidworks.com/certification",
   "altLink": "",
+<<<<<<< HEAD
   "resumeLine": "Completed CSWP – Certified SOLIDWORKS Professional (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "resumeLine": "Completed CSWP \u2013 Certified SOLIDWORKS Professional (Dassault Syst\u00e8mes / SOLIDWORKS)",
+  "linkStatus": "found-in-search",
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c12",
   "title": "Financial Markets (Yale)",
   "provider": "Yale / Coursera",
+<<<<<<< HEAD
   "details": "3 weeks at 10 hours a week • Beginner • Yale University",
+=======
+  "details": "3 weeks at 10 hours a week \u2022 Beginner \u2022 Yale University",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Business",
   "paid": false,
   "costNote": "Certificate is paid; check on Coursera whether free auditing is available.",
@@ -177,7 +225,11 @@
   "resumeLine": "Completed Financial Markets (Yale) (Yale / Coursera)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
+<<<<<<< HEAD
   "lastChecked": "2026-12-14"
+=======
+  "lastChecked": "2026-12-12"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c13",
@@ -191,14 +243,22 @@
   "altLink": "",
   "resumeLine": "Completed CS50 (Harvard) (Harvard)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c14",
   "title": "Fundamentals of Digital Marketing",
   "provider": "Google",
+<<<<<<< HEAD
   "details": "About 40 hours per Skillshop • Beginner • digital award on completion",
+=======
+  "details": "About 40 hours per Skillshop \u2022 Beginner \u2022 digital award on completion",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Marketing",
   "paid": false,
   "costNote": "Moved from Google Digital Garage to Google Skillshop.",
@@ -207,7 +267,11 @@
   "resumeLine": "Completed Fundamentals of Digital Marketing (Google)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
+<<<<<<< HEAD
   "lastChecked": "2026-12-14"
+=======
+  "lastChecked": "2026-12-12"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c15",
@@ -221,8 +285,12 @@
   "altLink": "",
   "resumeLine": "Completed IBM SkillsBuild (IBM)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c16",
@@ -236,8 +304,12 @@
   "altLink": "https://www.netacad.com/",
   "resumeLine": "Completed Cisco Networking Academy (Cisco)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c17",
@@ -251,8 +323,12 @@
   "altLink": "",
   "resumeLine": "Completed HubSpot Academy (HubSpot)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c18",
@@ -266,8 +342,12 @@
   "altLink": "",
   "resumeLine": "Completed freeCodeCamp (freeCodeCamp)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c19",
@@ -324,8 +404,12 @@
   "altLink": "",
   "resumeLine": "Completed SONiC Essentials by NVIDIA (NVIDIA Academy)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c23",
@@ -339,8 +423,12 @@
   "altLink": "https://agencies.facebookblueprint.com/student/collection/515315/path/582107",
   "resumeLine": "Completed Optimize your campaign with Meta Advantage+ (Meta Blueprint)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c24",
@@ -354,8 +442,12 @@
   "altLink": "https://www.coursera.org/learn/introduction-to-generative-ai",
   "resumeLine": "Completed Introduction to Generative AI (Google Cloud Skills Boost)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c25",
@@ -367,10 +459,16 @@
   "costNote": "",
   "link": "https://www.theforage.com/simulations/deloitte-au/cyber-c1e3",
   "altLink": "",
+<<<<<<< HEAD
   "resumeLine": "Completed Deloitte Australia – Cyber Job Simulation (Forage / Deloitte)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "resumeLine": "Completed Deloitte Australia \u2013 Cyber Job Simulation (Forage / Deloitte)",
+  "linkStatus": "found-in-search",
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c26",
@@ -384,8 +482,12 @@
   "altLink": "",
   "resumeLine": "Completed Getting Started with Data (IBM SkillsBuild)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c27",
@@ -399,8 +501,12 @@
   "altLink": "",
   "resumeLine": "Completed Introduction to generative AI and agents (Microsoft Learn)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c28",
@@ -414,8 +520,12 @@
   "altLink": "https://www.coursera.org/learn/aws-introduction-to-generative-ai-art-of-the-possible",
   "resumeLine": "Completed Introduction to Generative AI: Art of the Possible (AWS Skill Builder)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c29",
@@ -429,8 +539,12 @@
   "altLink": "",
   "resumeLine": "Completed Generative AI Basics (Salesforce Trailhead)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c30",
@@ -444,8 +558,12 @@
   "altLink": "",
   "resumeLine": "Completed Artificial Intelligence (free AI course) (Simplilearn SkillUp)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c31",
@@ -457,10 +575,16 @@
   "costNote": "",
   "link": "https://www.theforage.com/simulations/jpmorgan/investment-banking-hkyd",
   "altLink": "",
+<<<<<<< HEAD
   "resumeLine": "Completed J.P. Morgan – Investment Banking Job Simulation (Forage / J.P. Morgan)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
   "lastChecked": "2026-12-14"
+=======
+  "resumeLine": "Completed J.P. Morgan \u2013 Investment Banking Job Simulation (Forage / J.P. Morgan)",
+  "linkStatus": "found-in-search",
+  "added": "2026-11-24"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c32",
@@ -474,14 +598,22 @@
   "altLink": "https://learn.microsoft.com/training/azure/",
   "resumeLine": "Completed Microsoft Azure Fundamentals (AZ-900) learning paths (Microsoft Learn)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-11-30",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-30"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c33",
   "title": "AWS Cloud Practitioner Essentials",
   "provider": "AWS Skill Builder",
+<<<<<<< HEAD
   "details": "About 6 hours • Beginner • free course; the AWS exam is separate and paid",
+=======
+  "details": "About 6 hours \u2022 Beginner \u2022 free course; the AWS exam is separate and paid",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Cloud",
   "paid": false,
   "costNote": "",
@@ -489,14 +621,22 @@
   "altLink": "",
   "resumeLine": "Completed AWS Cloud Practitioner Essentials (AWS Skill Builder)",
   "linkStatus": "unverified",
+<<<<<<< HEAD
   "added": "2026-11-30",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-30"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c34",
   "title": "Cybersecurity Essentials",
   "provider": "Cisco Networking Academy (Skills for All)",
+<<<<<<< HEAD
   "details": "Free • self-paced • check Skills for All for current length and credential",
+=======
+  "details": "Free \u2022 self-paced \u2022 check Skills for All for current length and credential",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Networking & Security",
   "paid": false,
   "costNote": "",
@@ -504,14 +644,22 @@
   "altLink": "",
   "resumeLine": "Completed Cybersecurity Essentials (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed (Cisco course list)",
+<<<<<<< HEAD
   "added": "2026-11-30",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-11-30"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c35",
   "title": "Networking Basics",
   "provider": "Cisco Networking Academy (Skills for All)",
+<<<<<<< HEAD
   "details": "Free • Beginner",
+=======
+  "details": "Free \u2022 Beginner",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Networking & Security",
   "paid": false,
   "costNote": "",
@@ -520,13 +668,21 @@
   "resumeLine": "Completed Networking Basics (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed",
   "added": "2026-11-30",
+<<<<<<< HEAD
   "lastChecked": "2026-12-14"
+=======
+  "lastChecked": "2026-12-12"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c36",
   "title": "Hugging Face LLM Course",
   "provider": "Hugging Face",
+<<<<<<< HEAD
   "details": "Free, self-paced, no ads • covers LLMs, fine-tuning and Transformers",
+=======
+  "details": "Free, self-paced, no ads \u2022 covers LLMs, fine-tuning and Transformers",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "AI",
   "paid": false,
   "costNote": "",
@@ -534,14 +690,22 @@
   "altLink": "https://huggingface.co/learn",
   "resumeLine": "Completed Hugging Face LLM Course (Hugging Face)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-12-02",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-12-02"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c37",
   "title": "DeepLearning.AI Short Courses",
   "provider": "DeepLearning.AI",
+<<<<<<< HEAD
   "details": "Free short courses • completion gives an in-account Accomplishment, not an official certificate",
+=======
+  "details": "Free short courses \u2022 completion gives an in-account Accomplishment, not an official certificate",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "AI",
   "paid": false,
   "costNote": "Official certificates need a paid plan or the Coursera versions.",
@@ -555,7 +719,11 @@
   "id": "c38",
   "title": "MongoDB Skill Badges",
   "provider": "MongoDB University",
+<<<<<<< HEAD
   "details": "Free • about 1 to 1.5 hours each • Credly badge after a 10-question skill check",
+=======
+  "details": "Free \u2022 about 1 to 1.5 hours each \u2022 Credly badge after a 10-question skill check",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Data",
   "paid": false,
   "costNote": "",
@@ -563,14 +731,22 @@
   "altLink": "",
   "resumeLine": "Completed MongoDB Skill Badges (MongoDB University)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-12-02",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-12-02"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c39",
   "title": "CodeSignal Learn",
   "provider": "CodeSignal",
+<<<<<<< HEAD
   "details": "Free tier • hands-on coding courses with course certificates",
+=======
+  "details": "Free tier \u2022 hands-on coding courses with course certificates",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Programming",
   "paid": false,
   "costNote": "The free tier has limits; the paid upgrade is optional.",
@@ -578,14 +754,22 @@
   "altLink": "",
   "resumeLine": "Completed CodeSignal Learn (CodeSignal)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-12-02",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-12-02"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  },
  {
   "id": "c40",
   "title": "Semrush Academy Certifications",
   "provider": "Semrush Academy",
+<<<<<<< HEAD
   "details": "Free courses and certificates in SEO and digital marketing • certificates expire",
+=======
+  "details": "Free courses and certificates in SEO and digital marketing \u2022 certificates expire",
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
   "category": "Marketing",
   "paid": false,
   "costNote": "",
@@ -593,7 +777,11 @@
   "altLink": "https://www.semrush.com/academy/",
   "resumeLine": "Completed Semrush Academy Certifications (Semrush Academy)",
   "linkStatus": "found-in-search",
+<<<<<<< HEAD
   "added": "2026-12-02",
   "lastChecked": "2026-12-14"
+=======
+  "added": "2026-12-02"
+>>>>>>> 8df6956 (Paging, themes, link fixes, contact email)
  }
 ]
