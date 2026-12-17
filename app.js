@@ -57,11 +57,11 @@ function browse(a) {
   const qi = mk("input"); qi.type = "search"; qi.placeholder = "Search bar"; qi.value = q; qi.setAttribute("aria-label", "Search courses or providers");
   qi.oninput = () => { q = qi.value.toLowerCase(); pageHome = 1; render(); const n = $("app").querySelector("input[type=search]"); n.focus(); n.setSelectionRange(99, 99) };
   const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price");
-  [["All", "Field"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
-  [["all", "Price"], ["free", "Free"], ["paid", "Paid"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; ps.appendChild(o) });
+  [["All", "All"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
+  [["all", "All"], ["free", "Free"], ["paid", "Paid"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; ps.appendChild(o) });
   cs.value = cat; ps.value = cost; cs.onchange = () => { cat = cs.value; pageHome = 1; render() }; ps.onchange = () => { cost = ps.value; pageHome = 1; render() };
   const sel = (label, el) => { const w = mk("label", "sel"); w.appendChild(mk("span", "sel-l", label)); w.appendChild(el); return w }; cs.classList.toggle("active", cat !== "All"); ps.classList.toggle("active", cost !== "all"); row.appendChild(sel("Field", cs)); row.appendChild(sel("Price", ps)); a.appendChild(qi); a.appendChild(row);
-  const so = mk("select"); so.setAttribute("aria-label", "Sort"); [["default", "Sort: default"], ["new", "Sort: newest first"], ["az", "Sort: A to Z"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; so.appendChild(o) }); so.value = sortBy; so.onchange = () => { sortBy = so.value; pageHome = 1; render() }; so.classList.toggle("active", sortBy !== "default"); row.appendChild(sel("Sort", so));
+  const so = mk("select"); so.setAttribute("aria-label", "Sort"); [["default", "Default"], ["new", "Newest first"], ["az", "A to Z"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; so.appendChild(o) }); so.value = sortBy; so.onchange = () => { sortBy = so.value; pageHome = 1; render() }; so.classList.toggle("active", sortBy !== "default"); row.appendChild(sel("Sort", so));
   a.appendChild(mk("p", "note", "Free: costs nothing to take (some providers charge only for an optional verified certificate). Paid: needs an exam or enrollment fee."));
   const f = c => (cat === "All" || c.category === cat) && (!q || (c.title + " " + c.provider).toLowerCase().includes(q));
   const all = []; [["free", "Free programs", fr], ["paid", "Paid programs", pd]].forEach(([t, h, L]) => { if (cost !== "all" && cost !== t) return; L.filter(f).sort(srt).forEach(c => all.push({ c, h })) });
