@@ -1,4 +1,7 @@
-Fonts bundled in this site (self-hosted, no requests to Google): IBM Plex Sans and IBM Plex Mono. Licensed under the SIL Open Font License 1.1.
+Fonts bundled in this site (self-hosted, no requests to Google): IBM Plex Sans, IBM Plex Mono, and Jura. Licensed under the SIL Open Font License 1.1.
+
+=== Jura ===
+Copyright 2019 The Jura Project Authors (https://github.com/ossobuffo/jura)
 
 === ibm-plex-sans ===
 Copyright 2019 IBM Corp. All rights reserved. IBMPlexSans-Italic[wdth,wght].ttf: Copyright 2019 IBM Corp. All rights reserved.

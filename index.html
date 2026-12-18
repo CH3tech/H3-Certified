@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-hs8sjMgBecy9jac++PHad0pAl6hCPpqAV6hQBUBKiSA=' https://www.gstatic.com https://cdn.jsdelivr.net https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://recaptchaenterprise.googleapis.com https://apis.google.com https://www.googleapis.com https://www.google.com https://www.recaptcha.net; frame-src 'self' https://h3-certified-v1.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'sha256-hs8sjMgBecy9jac++PHad0pAl6hCPpqAV6hQBUBKiSA=' https://www.gstatic.com https://cdn.jsdelivr.net https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com; media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com https://firebaseinstallations.googleapis.com https://firebaseappcheck.googleapis.com https://content-firebaseappcheck.googleapis.com https://recaptchaenterprise.googleapis.com https://apis.google.com https://www.googleapis.com https://www.google.com https://www.recaptcha.net; frame-src 'self' https://h3-certified-v1.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/; worker-src 'self' blob:">
 <title>H3 Certified</title>
 <link rel="canonical" href="https://ch3tech.github.io/H3-Certified/">
 <meta property="og:title" content="H3 Certified"><meta property="og:type" content="website">
@@ -18,7 +18,9 @@
 @font-face{font-family:"IBM Plex Sans";src:url(assets/fonts/ibm-plex-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(assets/fonts/ibm-plex-mono-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Jura";src:url(assets/fonts/jura-latin-variable.woff2) format("woff2");font-weight:300 700;font-display:swap}
 :root{--or:#FF7520;--blue:#1a05b0;--bk:#000;--tx:#111;--mu:#4d5563;--ac:#C2410C;--bd:#111;--card:#fff;--field:#fff;--soft:#f4f4f4;--line:#ccc;--ok:#177a45;--paid:#9a5b00;--warn:#9a3400;--done:#f0faf3;--saved:#f3f2ff;--bg:linear-gradient(180deg,#fff 0%,#c4c4c4 100%);--mag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E");--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l9 9 9-9'/%3E%3C/svg%3E");--font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--font-head:"IBM Plex Sans",system-ui,sans-serif;--font-logo:"IBM Plex Mono",ui-monospace,Consolas,monospace;--r:0px}
+:root{--font-body:"Jura",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--font-head:"Jura",system-ui,sans-serif}
 :root[data-theme="blueprint"]{color-scheme:dark;--tx:#e8eef5;--mu:#9fb3c8;--ac:#ff9a55;--bd:#3a5a80;--card:#10243a;--field:#0b1a2b;--soft:#0f2238;--line:#2d4a6b;--ok:#52c585;--paid:#e0a24a;--warn:#ffb27a;--done:#0f2f2a;--saved:#14224a;--blue:#4a3df0;--mag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23e8eef5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E");--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='%23e8eef5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l9 9 9-9'/%3E%3C/svg%3E");--bg:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(180deg,#0a1628 0%,#10304f 100%)}
 *{box-sizing:border-box}html{min-height:100%;scroll-padding-top:64px}
 body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.5 var(--font-body);background:var(--bg);background-attachment:fixed}
@@ -70,6 +72,7 @@ select{font:inherit}
 .sel select.active{border-color:var(--or);font-weight:600;box-shadow:inset 5px 0 0 var(--or),0 3px 0 rgba(0,0,0,.14)}
 input,textarea,.box select{font:inherit;padding:10px 12px;border:2px solid var(--bd);border-radius:var(--r);background:var(--field);color:var(--tx);width:100%}
 .card,.box{background:var(--card);border:2px solid var(--bd);padding:14px;margin:12px 0}
+.portfolio-media-item{margin:12px 0}.portfolio-media-item img,.portfolio-media-item video{display:block;width:100%;max-height:520px;object-fit:contain;background:#000}.portfolio-media-item .meta{margin-top:4px}
 .card.paid{border-left:8px solid var(--paid)}
 .pill{font-size:.75rem;border:1px solid;border-radius:20px;padding:0 8px;margin-left:6px;white-space:nowrap}.pill.ok{background:var(--ok);border-color:var(--ok);color:#fff}.pill.blue{background:var(--blue);border-color:var(--blue);color:#fff}
 .card.done{background:var(--done)}.card.saved{background:var(--saved)}
@@ -125,12 +128,12 @@ body.policy-required{overflow:hidden}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;accent-color:var(--ok)}
 #msg{margin:0 0 10px;color:var(--warn);font-weight:600}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 footer{margin-top:40px}
-#bounce3d{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6}#bounce3d canvas{display:block}
-#bounce{position:fixed;left:0;top:0;z-index:-1;pointer-events:none;opacity:.5;will-change:transform}
+#bounce3d{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;transition:opacity .2s}#bounce3d canvas{display:block}
+#bounce{position:fixed;left:0;top:0;z-index:-1;pointer-events:none;opacity:.5;will-change:transform;transition:opacity .2s}
 #bounce img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s}
 #bounceBtn.mini{padding:0;border:0;background:transparent;width:76px;height:76px;border-radius:50%}
 #bounceBtn.mini canvas{width:72px;height:72px;display:block;margin:2px}
-#bounceBtn{position:fixed;right:12px;bottom:12px;font:inherit;font-size:.8rem;padding:6px 12px;border:2px solid var(--bd);background:var(--field);color:var(--mu);cursor:pointer;z-index:5}
+#bounceBtn{position:fixed;right:12px;bottom:12px;font:inherit;font-size:.8rem;padding:6px 12px;border:2px solid var(--bd);background:var(--field);color:var(--mu);cursor:pointer;z-index:5;transition:opacity .2s}
 </style></head><body>
 <header class="brand"><h1>H3 Certified<span class="beta">Beta</span></h1><div class="right"><span id="who"></span><button id="themeBtn" type="button"></button><a id="me" href="#account" hidden aria-label="Your account"></a></div></header>
 <nav id="nav" aria-label="Main"></nav>

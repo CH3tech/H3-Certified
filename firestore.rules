@@ -1,54 +1,134 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    function safeText(value) {
+      return value is string
+        && !value.matches('(?is).*\\b(ass|asshole|bastard|bitch|blowjob|bullshit|cock|crap|cunt|damn|dick|fuck|hell|heilhitler|motherfucker|masturbate|masturbation|nazi|nudes|orgasm|piss|porn|pornography|pussy|rape|shit|slut|suicide|whore)\\b.*')
+        && !value.matches('(?is).*\\b(white\\s+power|white\\s+supremacy|white\\s+supremacist|heil\\s+hitler|ethnic\\s+cleansing|sexual\\s+assault|child\\s+porn|sex\\s+toy|onlyfans)\\b.*')
+        && !value.matches('(?is).*\\b(i am going to|i am|i will|gonna)\\s+(kill|hurt|shoot|bomb)\\b.*')
+        && !value.matches('(?is).*\\b(kill|hurt|shoot|bomb)\\s+(you|him|her|them|everyone|all)\\b.*')
+        && !value.matches('(?is).*\\b[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}\\b.*')
+        && !value.matches('(?is).*(\\+?1[ .-]?)?(\\([0-9]{3}\\)|[0-9]{3})[ .-]?[0-9]{3}[ .-]?[0-9]{4}.*')
+        && !value.matches('(?is).*\\b[0-9]{3}[- ]?[0-9]{2}[- ]?[0-9]{4}\\b.*')
+        && !value.matches('(?is).*\\b([0-9][ -]?){13,19}\\b.*')
+        && !value.matches('(?is).*\\b[0-9]{1,6}\\s+([a-z0-9.-]+\\s+){0,5}(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|court|ct|parkway|pkwy)\\b.*');
+    }
+    function safeProgramData(data) {
+      return (!('note' in data) || safeText(data.note))
+        && (!('usernameKey' in data) || (data.usernameKey is string && data.usernameKey.matches('^[a-z0-9_]{3,20}$') && safeText(data.usernameKey)))
+        && (!('status' in data) || data.status in ['saved', 'progress', 'completed'])
+        && (!('target' in data) || (data.target is string && data.target.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')))
+        && (!('saved' in data) || data.saved is bool)
+        && (!('completed' in data) || data.completed is bool)
+        && (!('completedAt' in data) || data.completedAt == null || data.completedAt is int)
+        && (!('assigned' in data) || data.assigned is bool)
+        && (!('assignedAt' in data) || data.assignedAt is int)
+        && (!('projectDone' in data) || data.projectDone is bool)
+        && (!('projectDoneAt' in data) || data.projectDoneAt == null || data.projectDoneAt is int)
+        && (!('photo' in data) || data.photo == null || data.photo is string)
+        && (!('policyConsent' in data) || data.policyConsent is map);
+    }
+    function validMediaItem(item, uid, pid) {
+      return item is map
+        && item.keys().hasOnly(['path', 'type'])
+        && item.type is string
+        && item.type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime']
+        && item.path is string
+        && item.path in [
+          'portfolio/' + uid + '/' + pid + '/01-media',
+          'portfolio/' + uid + '/' + pid + '/02-media',
+          'portfolio/' + uid + '/' + pid + '/03-media',
+          'portfolio/' + uid + '/' + pid + '/04-media',
+          'portfolio/' + uid + '/' + pid + '/05-media'
+        ];
+    }
+    function validPortfolioMedia(data, uid, pid) {
+      return !('media' in data) || (data.media is list && data.media.size() <= 5
+        && (data.media.size() < 1 || validMediaItem(data.media[0], uid, pid))
+        && (data.media.size() < 2 || validMediaItem(data.media[1], uid, pid))
+        && (data.media.size() < 3 || validMediaItem(data.media[2], uid, pid))
+        && (data.media.size() < 4 || validMediaItem(data.media[3], uid, pid))
+        && (data.media.size() < 5 || validMediaItem(data.media[4], uid, pid)));
+    }
     match /users/{uid}/programs/{pid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
+        && safeProgramData(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /reviews/{rid} {
       allow read: if true;
       allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['courseId', 'uid', 'rating', 'comment', 'name', 'updated'])
         && request.resource.data.uid == request.auth.uid
+        && request.resource.data.courseId is string && safeText(request.resource.data.courseId)
         && rid == request.resource.data.courseId + "_" + request.auth.uid
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
-        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+        && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000 && safeText(request.resource.data.comment)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60 && safeText(request.resource.data.name)
+        && request.resource.data.updated is int;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /support/{sid} {
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'type', 'text', 'created'])
+        && request.resource.data.type in ['Beta feedback', 'Question', 'Comment', 'Report a broken link', 'Suggest a course']
         && request.resource.data.text is string && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 2000;
+        && request.resource.data.text.size() <= 2000 && safeText(request.resource.data.text)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60 && safeText(request.resource.data.name)
+        && request.resource.data.created is int;
     }
     match /usernames/{name} {
       allow read: if true;
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
-        && name.matches('^[a-z0-9_]{3,20}$');
+        && request.resource.data.keys().hasOnly(['uid'])
+        && name.matches('^[a-z0-9_]{3,20}$') && safeText(name);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /projectRatings/{rid} {
       allow read: if true;
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'projectId', 'usefulness', 'difficulty', 'updated'])
+        && request.resource.data.projectId is string && safeText(request.resource.data.projectId)
         && rid == request.resource.data.projectId + "_" + request.auth.uid
         && request.resource.data.usefulness is int && request.resource.data.usefulness >= 1 && request.resource.data.usefulness <= 5
-        && request.resource.data.difficulty is int && request.resource.data.difficulty >= 1 && request.resource.data.difficulty <= 5;
+        && request.resource.data.difficulty is int && request.resource.data.difficulty >= 1 && request.resource.data.difficulty <= 5
+        && request.resource.data.updated is int;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /portfolio/{pid} {
       allow read: if true;
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media'])
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 5000
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && safeText(request.resource.data.title) && safeText(request.resource.data.body) && safeText(request.resource.data.name)
+        && request.resource.data.projectId is string && safeText(request.resource.data.projectId)
+        && request.resource.data.created is int
+        && (!('instructions' in request.resource.data) || (request.resource.data.instructions is string && request.resource.data.instructions.size() <= 9000 && safeText(request.resource.data.instructions)))
+        && validPortfolioMedia(request.resource.data, request.auth.uid, pid);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /users/{uid}/files/{fid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'name', 'size', 'updated'])
+        && (!('name' in request.resource.data) || request.resource.data.name == null || safeText(request.resource.data.name))
+        && (!('data' in request.resource.data) || request.resource.data.data == null || request.resource.data.data is string)
+        && (!('size' in request.resource.data) || request.resource.data.size == null || request.resource.data.size is int)
+        && (!('updated' in request.resource.data) || request.resource.data.updated is int);
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /reports/{id} {
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
-        && request.resource.data.type is string && request.resource.data.targetId is string;
+        && request.resource.data.keys().hasOnly(['uid', 'type', 'targetId', 'created'])
+        && request.resource.data.type in ['review', 'portfolio']
+        && request.resource.data.type is string && request.resource.data.targetId is string
+        && safeText(request.resource.data.targetId) && request.resource.data.created is int;
     }
   }
 }

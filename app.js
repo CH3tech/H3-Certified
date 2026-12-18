@@ -1,4 +1,5 @@
 import { cfg } from "./firebase-config.js";
+import { assertContentAllowed } from "./content-moderation.js";
 const REPO = "YOUR-USERNAME/YOUR-REPO"; // set after creating your GitHub repo
 const B = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = i => document.getElementById(i);
@@ -92,14 +93,14 @@ async function init() {
   try { JOBS = await (await fetch("jobs.json")).json() } catch (e) { }
   render();
   if (!on) return;
-  const [a, au, fs] = await Promise.all(["app", "auth", "firestore"].map(m => import(B + "firebase-" + m + ".js")));
-  const app = a.initializeApp(cfg); F = { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
+  const [a, au, fs, st] = await Promise.all(["app", "auth", "firestore", "storage"].map(m => import(B + "firebase-" + m + ".js")));
+  const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; RES = null; RESLOADED = false; if (u) { showPolicyGate(); await loadMine() } render() });
 }
 async function loadMine() { try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
 async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
-async function put(id, p) { try { await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true }); mine[id] = Object.assign(mine[id] || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
-async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
+async function put(id, p) { try { assertContentAllowed(Object.entries(p).filter(([key]) => key !== "photo" && key !== "policyConsent").map(([, value]) => value)); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true }); mine[id] = Object.assign(mine[id] || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); assertContentAllowed(name, comment); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
 async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid)); await loadCourseRevs(id) } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
 function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md first."; render(); return true } if (!user) { msg = "Sign in or create an account first."; location.hash = "account"; render(); return true } return false }
 
@@ -208,33 +209,85 @@ function projectsView(a) {
 }
 function portfolio(a) {
   if (F && !POSTSLOADED) { POSTSLOADED = true; loadPosts() }
-  a.appendChild(mk("h2", null, "Portfolio")); a.appendChild(mk("p", "note", "Share what you built, like a short blog post: what you made, what you learned, and any links."));
+  a.appendChild(mk("h2", null, "Portfolio"));
+  a.appendChild(mk("p", "note", "Share a project with a title, description, photos or videos, and optional build instructions. Portfolio posts and uploaded media are public, so only share content you have permission to publish."));
   const f = mk("div", "box");
   if (!user) f.appendChild(mk("p", "note", on ? "Sign in to publish your own entry." : "Publishing turns on once accounts are set up."));
   else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
   else {
-    f.appendChild(mk("h3", null, "New entry"));
+    f.appendChild(mk("h3", null, "Share a project"));
     const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.setAttribute("aria-label", "Title");
     const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
-    const ta = mk("textarea"); ta.rows = 8; ta.maxLength = 5000; ta.placeholder = "Write about your work…"; ta.setAttribute("aria-label", "Entry text"); const b = mk("button", "btn", "Publish");
-    [ti, ps, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) }); b.onclick = () => publish(ti.value.trim(), ps.value, ta.value.trim());
+    const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.setAttribute("aria-label", "Project description");
+    const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.setAttribute("aria-label", "Optional project instructions");
+    const files = mk("input"); files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos or videos");
+    const limits = mk("p", "note", "Add up to 5 photos or videos. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
+    const status = mk("p", "note"); status.setAttribute("role", "status");
+    const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, ta, ins, files];
+    [ti, ps, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
+    b.onclick = async () => {
+      const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
+      if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
+      if (!ta.value.trim()) { status.textContent = "Add a project description."; ta.focus(); return }
+      if (steps.length > 30 || steps.some(step => step.length > 300)) { status.textContent = "Use no more than 30 instruction lines, with at most 300 characters per line."; ins.focus(); return }
+      try { validatePortfolioFiles(selected); assertContentAllowed(selected.map(file => file.name)) } catch (error) { status.textContent = error.message; files.focus(); return }
+      b.disabled = true; fields.forEach(field => { field.disabled = true });
+      try {
+        await publish(ti.value.trim(), ps.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
+          status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
+        });
+      } catch (error) {
+        status.textContent = "Could not publish project: " + error.message;
+      } finally {
+        if (b.isConnected) { b.disabled = false; fields.forEach(field => { field.disabled = false }) }
+      }
+    };
   }
   a.appendChild(f); if (!POSTS.length) a.appendChild(mk("p", "note", on ? "No entries yet. Be the first." : ""));
   POSTS.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "")));
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
-    if (user && p.uid === user.uid) { const x = mk("button", "lnk", "Delete my entry"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id); d.appendChild(x) } else if (user) d.appendChild(reportBtn("portfolio", p.id));
+    if (typeof p.instructions === "string" && p.instructions.trim()) {
+      d.appendChild(mk("h4", null, "How to build it")); const list = mk("ol");
+      p.instructions.split(/\r?\n/).slice(0, 30).forEach(step => { if (step.trim()) list.appendChild(mk("li", null, step)) });
+      if (list.childElementCount) d.appendChild(list);
+    }
+    renderPortfolioMedia(d, p);
+    if (user && p.uid === user.uid) { const x = mk("button", "lnk", "Delete my entry"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media); d.appendChild(x) } else if (user) d.appendChild(reportBtn("portfolio", p.id));
     a.appendChild(d)
   });
 }
-function jobs(a) {
-  a.appendChild(mk("h2", null, "Jobs & internships")); const L = (JOBS && JOBS.jobs) || [];
+function renderPortfolioMedia(card, post) {
+  if (!F || !Array.isArray(post.media)) return;
+  const prefix = "portfolio/" + post.uid + "/" + post.id + "/", files = post.media.slice(0, 5);
+  files.forEach((file, index) => {
+    if (!file || typeof file.path !== "string" || !file.path.startsWith(prefix) || typeof file.type !== "string") return;
+    const isImage = /^image\/(jpeg|png|webp|gif)$/.test(file.type), isVideo = /^video\/(mp4|webm|quicktime)$/.test(file.type);
+    if (!isImage && !isVideo) return;
+    const displayName = (isImage ? "Project photo " : "Project video ") + (index + 1);
+    const holder = mk("div", "portfolio-media-item"), status = mk("p", "note", "Loading " + displayName + "…");
+    holder.appendChild(status); card.appendChild(holder);
+    F.st.getDownloadURL(F.st.ref(F.storage, file.path)).then(url => {
+      if (!holder.isConnected) return;
+      status.remove();
+      const media = isImage ? mk("img") : mk("video");
+      if (isImage) media.alt = displayName;
+      else { media.controls = true; media.preload = "metadata"; media.setAttribute("aria-label", displayName) }
+      media.src = url; holder.appendChild(media);
+      holder.appendChild(mk("div", "meta", displayName));
+    }).catch(error => {
+      if (holder.isConnected) status.textContent = "Could not load " + (file.name || "project media") + ": " + error.message;
+    });
+  });
+}
+function renderJobListings(a, L, emptyMessage) {
   const have = new Set(); courses.forEach(c => { if ((mine[c.id] || {}).completed) have.add(c.category) });
   const b = mk("div", "box");
   b.appendChild(mk("p", "note", user ? (have.size ? "Roles that match your completed certificates (" + [...have].join(", ") + ") are shown first. Matches are suggestions, not predictions." : "Complete certificates in your library and matching roles will appear first.") : "Sign in to see roles matched to your certificates."));
   if (JOBS && JOBS.updated) b.appendChild(mk("p", "note", "Last updated " + new Date(JOBS.updated).toLocaleDateString() + ". Always confirm details on the employer’s page."));
   a.appendChild(b);
+  if (!L.length && emptyMessage) a.appendChild(mk("p", "note", emptyMessage));
   const score = j => (j.tags || []).filter(t => have.has(t)).length;
   [...L].sort((x, y) => score(y) - score(x)).slice(0, 60).forEach(j => {
     const d = mk("div", "card"), h = mk("h3");
@@ -247,6 +300,13 @@ function jobs(a) {
   if (L.some(j => j.source === "Adzuna")) { const p = mk("p", "note", "Listings by "); const l = mk("a", null, "Adzuna"); l.href = "https://www.adzuna.com"; l.target = "_blank"; l.rel = "noopener"; p.appendChild(l); p.appendChild(document.createTextNode(" (see Adzuna’s terms for the required logo).")); a.appendChild(p) }
   if (L.some(j => j.source === "USAJOBS")) a.appendChild(mk("p", "note", "Federal listings from USAJOBS.gov."));
 }
+function jobs(a) { a.appendChild(mk("h2", null, "Jobs & internships")); renderJobListings(a, (JOBS && JOBS.jobs) || []) }
+function internships(a) {
+  a.appendChild(mk("h2", null, "Internships / Externships"));
+  a.appendChild(mk("p", "note", "Explore internship and externship opportunities. Listings are provided by third-party sources and should be confirmed with the employer."));
+  const matches = (JOBS && JOBS.jobs) || [], L = matches.filter(j => /\b(?:intern(?:ship)?s?|externships?)\b/i.test([j.title, j.summary].filter(Boolean).join(" ")));
+  renderJobListings(a, L, "No internship or externship listings are available right now. Check back later.");
+}
 function support(a) {
   a.appendChild(mk("h2", null, "Support")); const f = mk("div", "box"); f.appendChild(mk("h3", null, "Ask a question or leave a comment"));
   const donation = mk("p", "note", "Want to help keep H3 Certified growing? "); const donationLink = mk("a", null, "Visit the Donations page"); donationLink.href = "#donations"; donation.appendChild(donationLink); a.appendChild(donation);
@@ -255,7 +315,7 @@ function support(a) {
     const sel = mk("select"); ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"].forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.placeholder = "Your message"; ta.setAttribute("aria-label", "Message"); const b = mk("button", "btn", "Send");
     [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
-    b.onclick = async () => { const t = ta.value.trim(); if (!t) { msg = "Write a message first."; render(); return } try { await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name: (user.displayName || user.email.split("@")[0]).slice(0, 60), type: sel.value, text: t, created: Date.now() }); msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
+    b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
   }
   a.appendChild(f); a.appendChild(mk("h2", null, "Site updates")); loadHtml(a, "content/updates.html", "No updates yet.", "support");
 }
@@ -296,6 +356,7 @@ const srt = (x, y) => sortBy === "new" ? String(y.added || "").localeCompare(Str
 function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.marginLeft = "12px"; b.onclick = async () => { try { await F.fs.addDoc(F.fs.collection(F.db, "reports"), { uid: user.uid, type, targetId: id, created: Date.now() }); b.textContent = "Reported, thank you"; b.disabled = true } catch (e) { msg = "Couldn’t send report: " + e.message; render() } }; return b }
 const ukey = s => String(s || "").trim().toLowerCase(), uok = s => /^[A-Za-z0-9_]{3,20}$/.test(s);
 async function claimName(name, u) {
+  assertContentAllowed(name);
   const { doc, getDoc, setDoc, writeBatch } = F.fs, key = ukey(name), ref = doc(F.db, "usernames", key), snap = await getDoc(ref);
   if (snap.exists() && snap.data().uid !== u.uid) throw new Error("That username is taken. Try another.");
   const pref = doc(F.db, "users", u.uid, "programs", "profile"), old = (await getDoc(pref)).data()?.usernameKey, b = writeBatch(F.db);
@@ -305,9 +366,55 @@ async function claimName(name, u) {
 }
 async function loadPR() { try { const { getDocs, collection, query, limit } = F.fs; const s = await getDocs(query(collection(F.db, "projectRatings"), limit(200))); PR = {}; s.forEach(d => { const r = d.data(); (PR[r.projectId] = PR[r.projectId] || []).push(r) }); render() } catch (e) { msg = "Couldn’t load project ratings: " + e.message; render() } }
 async function ratePrj(id, u, d) { try { await F.fs.setDoc(F.fs.doc(F.db, "projectRatings", id + "_" + user.uid), { projectId: id, uid: user.uid, usefulness: +u, difficulty: +d, updated: Date.now() }); msg = "Rating saved."; await loadPR() } catch (e) { msg = "Couldn’t save rating: " + e.message; render() } }
+const PORTFOLIO_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]), PORTFOLIO_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+function validatePortfolioFiles(files) {
+  if (files.length > 5) throw new Error("Choose no more than 5 photos or videos.");
+  files.forEach(file => {
+    if (!file.size) throw new Error(file.name + " is empty.");
+    if (PORTFOLIO_IMAGE_TYPES.has(file.type)) {
+      if (file.size > 10 * 1024 * 1024) throw new Error(file.name + " is larger than the 10 MB image limit.");
+    } else if (PORTFOLIO_VIDEO_TYPES.has(file.type)) {
+      if (file.size > 50 * 1024 * 1024) throw new Error(file.name + " is larger than the 50 MB video limit.");
+    } else throw new Error(file.name + " is not a supported photo or video. Use JPG, PNG, WebP, GIF, MP4, WebM, or MOV.");
+  });
+}
+function uploadPortfolioFile(ref, file, onProgress, index) {
+  return new Promise((resolve, reject) => {
+    const task = F.st.uploadBytesResumable(ref, file, { contentType: file.type });
+    task.on("state_changed", snapshot => onProgress(index, snapshot.bytesTransferred / snapshot.totalBytes), reject, () => resolve(task.snapshot.ref));
+  });
+}
 async function loadPosts() { try { const { getDocs, collection, query, orderBy, limit } = F.fs; const s = await getDocs(query(collection(F.db, "portfolio"), orderBy("created", "desc"), limit(20))); POSTS = []; s.forEach(d => POSTS.push(Object.assign({ id: d.id }, d.data()))); render() } catch (e) { msg = "Couldn’t load portfolio: " + e.message; render() } }
-async function publish(title, projectId, body) { if (!title || !body) { msg = "Add a title and some text."; render(); return } try { await F.fs.addDoc(F.fs.collection(F.db, "portfolio"), { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, created: Date.now() }); msg = "Entry published."; await loadPosts() } catch (e) { msg = "Couldn’t publish: " + e.message; render() } }
-async function delPost(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts() } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
+async function publish(title, projectId, body, instructions, files, onProgress) {
+  if (!title || !body) throw new Error("Add a project title and description.");
+  assertContentAllowed(title, body, instructions, user.displayName || "member", files.map(file => file.name));
+  validatePortfolioFiles(files);
+  const postRef = F.fs.doc(F.fs.collection(F.db, "portfolio")), uploaded = [], media = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i], path = "portfolio/" + user.uid + "/" + postRef.id + "/" + String(i + 1).padStart(2, "0") + "-media";
+      const ref = F.st.ref(F.storage, path), completedRef = await uploadPortfolioFile(ref, file, onProgress, i);
+      uploaded.push(completedRef); media.push({ path, type: file.type });
+    }
+    await F.fs.setDoc(postRef, { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() });
+  } catch (error) {
+    const cleanup = await Promise.allSettled(uploaded.map(ref => F.st.deleteObject(ref))), failedCleanup = cleanup.find(result => result.status === "rejected");
+    if (failedCleanup) throw new Error(error.message + " Some uploaded files could not be removed: " + failedCleanup.reason.message);
+    throw error;
+  }
+  msg = "Project published."; await loadPosts();
+}
+async function delPost(id, media) {
+  try {
+    const prefix = "portfolio/" + user.uid + "/" + id + "/";
+    const paths = Array.isArray(media) ? media.filter(file => file && typeof file.path === "string" && file.path.startsWith(prefix)).map(file => file.path) : [];
+    await Promise.all(paths.map(async path => {
+      try { await F.st.deleteObject(F.st.ref(F.storage, path)) }
+      catch (error) { if (error.code !== "storage/object-not-found") throw error }
+    }));
+    await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts();
+  } catch (error) { msg = "Couldn’t delete portfolio entry: " + error.message; render() }
+}
 function rateForm(p) {
   const own = (PR[p.id] || []).find(r => r.uid === user.uid), w = mk("div", "rev");
   const sel = (label, v) => { w.appendChild(mk("div", "meta", label)); const s = mk("select"); s.setAttribute("aria-label", label); s.style.cssText = "width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx);margin-bottom:6px"; [5, 4, 3, 2, 1].forEach(n => { const o = mk("option", null, n + " – " + stars(n)); o.value = n; s.appendChild(o) }); s.value = v; w.appendChild(s); return s };
@@ -418,7 +525,7 @@ function photoBox(a) {
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
 async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
-async function saveRes(p) { try { await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
 function resumeBox(a) {
   if (RES === null && !RESLOADED) { RESLOADED = true; loadRes() } const r = RES || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume"));
   bx.appendChild(mk("p", "note", "PDF, DOC or DOCX, up to 600 KB. Only your account can open it through this site."));
@@ -475,7 +582,7 @@ function account(a) {
   const nm = inp("text", "Username (new accounts)"), em = inp("email", "Email"), pw = inp("password", "Password");
   const btn = (t, cl, fn) => { const b = mk("button", "btn " + cl, t); b.style.margin = "10px 8px 0 0"; b.onclick = fn; bx.appendChild(b) };
   btn("Sign in", "", () => F.au.signInWithEmailAndPassword(F.auth, em.value.trim(), pw.value).catch(fail));
-  btn("Create account", "alt", async () => { const n = nm.value.trim(); if (!uok(n)) { msg = "Choose a username: 3–20 letters, numbers or underscores."; render(); return } try { const t = await F.fs.getDoc(F.fs.doc(F.db, "usernames", ukey(n))); if (t.exists()) { msg = "That username is taken. Try another."; render(); return } const c = await F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value); user = c.user; mine = {}; render(); await claimName(n, c.user); render() } catch (e) { fail(e) } });
+  btn("Create account", "alt", async () => { const n = nm.value.trim(); if (!uok(n)) { msg = "Choose a username: 3–20 letters, numbers or underscores."; render(); return } try { assertContentAllowed(n) } catch (e) { msg = e.message; render(); return } try { const t = await F.fs.getDoc(F.fs.doc(F.db, "usernames", ukey(n))); if (t.exists()) { msg = "That username is taken. Try another."; render(); return } const c = await F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value); user = c.user; mine = {}; render(); await claimName(n, c.user); render() } catch (e) { fail(e) } });
   btn("Continue with Google", "alt", () => F.au.signInWithPopup(F.auth, new F.au.GoogleAuthProvider()).catch(fail));
   const rp = mk("button", "lnk", "Forgot password?"); rp.style.display = "block"; rp.style.marginTop = "12px"; rp.onclick = () => em.value ? F.au.sendPasswordResetEmail(F.auth, em.value.trim()).then(() => { msg = "Password reset email sent."; render() }).catch(fail) : (msg = "Enter your email first.", render()); bx.appendChild(rp);
 }
@@ -484,7 +591,7 @@ const NAV_GROUPS = [
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
   { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] },
   { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "donations", label: "Donations" }] },
-  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "projects", label: "Projects" }] }
+  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships / Externships" }, { view: "projects", label: "Projects" }] }
 ];
 function closeNavMenus() {
   const n = $("nav"); if (!n) return;
@@ -544,7 +651,7 @@ function render() {
   });
   $("who").textContent = user ? "Signed in as " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
   const me = $("me"); me.hidden = !user; me.textContent = ""; if (user) { const p = mine.profile || {}; if (typeof p.photo === "string" && p.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your account"; im.src = p.photo; me.appendChild(im) } else me.textContent = (user.displayName || user.email || "?").charAt(0).toUpperCase() }
-  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, support, donations, account, login: account }[view])(a);
+  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, internships, support, donations, account, login: account }[view])(a);
   syncPolicyGate();
 }
 document.addEventListener("click", event => { const n = $("nav"); if (n && !n.contains(event.target)) closeNavMenus() });

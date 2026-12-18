@@ -26,12 +26,26 @@ async function main() {
   g.children.forEach(m => g2.add(new THREE.Mesh(m.geometry, m.material))); g2.scale.setScalar(44); scene2.add(g2); scene2.add(new THREE.AmbientLight(0xffffff, 1.1));
   const L2 = new THREE.DirectionalLight(0xffffff, 2.2); L2.position.set(-200, 300, 400); scene2.add(L2);
   let w, h, size, half, cam, px, py, vx, vy, wy = .7, t = 0, last = 0, paused = reduce;
+  const controlSelector = "textarea,select,[contenteditable='true'],input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=file])";
+  const overlapsControl = rect => Array.from(document.querySelectorAll(controlSelector)).some(el => {
+    if (el.disabled || !el.getClientRects().length || getComputedStyle(el).visibility === "hidden") return false;
+    const r = el.getBoundingClientRect();
+    return rect.left < r.right && rect.right > r.left && rect.top < r.bottom && rect.bottom > r.top;
+  });
+  const updateTransparency = () => {
+    const cubeRect = { left: px - half, right: px + half, top: py - half, bottom: py + half };
+    host.style.opacity = overlapsControl(cubeRect) ? ".12" : ".6";
+    const buttonRect = btn.getBoundingClientRect(), buttonBounds = { left: buttonRect.left, right: buttonRect.right, top: buttonRect.top, bottom: buttonRect.bottom };
+    const covered = overlapsControl(buttonBounds);
+    btn.style.opacity = covered ? ".18" : "1"; btn.style.pointerEvents = covered ? "none" : "";
+  };
   const draw = () => {
     g.position.set(px - w / 2, h / 2 - py, 0); R.render(scene, cam); g2.rotation.copy(g.rotation); R2.render(scene2, cam2);
     const depth = Math.max(0, Math.min(1, (py - half) / Math.max(1, h - 2 * half)));
     const shadowScale = .45 + .9 * depth;
     sh.style.transform = "translate(" + (px - size * .6) + "px," + (h - 30 - size * .13) + "px) scale(" + shadowScale + ")";
     sh.style.opacity = .18 + .62 * depth;
+    updateTransparency();
   };
   const fit = () => {
     w = innerWidth; h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false);
@@ -57,6 +71,7 @@ async function main() {
   const label = () => { const t = paused ? "Play background animation" : "Pause background animation"; btn.setAttribute("aria-label", t); btn.title = t; btn.setAttribute("aria-pressed", String(paused)) };
   btn.onclick = () => { paused = !paused; label() }; label();
   addEventListener("resize", () => { fit(); draw() });
+  addEventListener("scroll", draw, { passive: true });
   document.getElementById("bounce")?.remove(); requestAnimationFrame(loop);
 }
 const lite = (navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || matchMedia("(prefers-reduced-data: reduce)").matches;
