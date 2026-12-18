@@ -26,8 +26,13 @@ async function main() {
   g.children.forEach(m => g2.add(new THREE.Mesh(m.geometry, m.material))); g2.scale.setScalar(44); scene2.add(g2); scene2.add(new THREE.AmbientLight(0xffffff, 1.1));
   const L2 = new THREE.DirectionalLight(0xffffff, 2.2); L2.position.set(-200, 300, 400); scene2.add(L2);
   let w, h, size, half, cam, px, py, vx, vy, wy = .7, t = 0, last = 0, paused = reduce;
-  const draw = () => { g.position.set(px - w / 2, h / 2 - py, 0); R.render(scene, cam); g2.rotation.copy(g.rotation); R2.render(scene2, cam2);
-    const k = py / h; sh.style.transform = "translate(" + (px - size * .6) + "px," + (h - 30 - size * .13) + "px) scale(" + (.6 + .4 * k) + ")"; sh.style.opacity = .35 + .45 * k };
+  const draw = () => {
+    g.position.set(px - w / 2, h / 2 - py, 0); R.render(scene, cam); g2.rotation.copy(g.rotation); R2.render(scene2, cam2);
+    const depth = Math.max(0, Math.min(1, (py - half) / Math.max(1, h - 2 * half)));
+    const shadowScale = .45 + .9 * depth;
+    sh.style.transform = "translate(" + (px - size * .6) + "px," + (h - 30 - size * .13) + "px) scale(" + shadowScale + ")";
+    sh.style.opacity = .18 + .62 * depth;
+  };
   const fit = () => {
     w = innerWidth; h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false);
     cv.style.width = w + "px"; cv.style.height = h + "px";

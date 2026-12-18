@@ -314,20 +314,107 @@ function rateForm(p) {
   const u = sel("How useful was it? (5 = very useful)", own ? own.usefulness : 4), d = sel("How difficult was it? (5 = very hard)", own ? own.difficulty : 3);
   const b = mk("button", "btn", own ? "Update rating" : "Save rating"); b.onclick = () => ratePrj(p.id, u.value, d.value); w.appendChild(b); return w;
 }
+function openPhotoCrop(image, objectUrl, returnFocus) {
+  const previewSize = 280, overlay = mk("div", "photo-crop-backdrop"), dialog = mk("section", "photo-crop-dialog");
+  overlay.id = "photoCrop"; dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true"); dialog.setAttribute("aria-labelledby", "photo-crop-title");
+  const title = mk("h2", null, "Crop and rotate profile photo"); title.id = "photo-crop-title"; dialog.appendChild(title);
+  dialog.appendChild(mk("p", "note", "Drag the image to position it. Use the zoom slider or arrow keys to adjust the crop."));
+  const canvas = mk("canvas", "photo-crop-preview"); canvas.width = canvas.height = previewSize; canvas.tabIndex = 0; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Crop preview. Drag the image or use arrow keys to move it.");
+  dialog.appendChild(canvas);
+  const ctx = canvas.getContext("2d"), controls = mk("div", "photo-crop-controls"), rotateLeft = mk("button", "btn alt", "Rotate left"), rotateRight = mk("button", "btn alt", "Rotate right");
+  rotateLeft.type = rotateRight.type = "button"; controls.appendChild(rotateLeft); controls.appendChild(rotateRight);
+  const zoomLabel = mk("label", "photo-zoom"), zoomText = mk("span", null, "Zoom"), zoom = mk("input");
+  zoom.type = "range"; zoom.min = "1"; zoom.max = "3"; zoom.step = ".01"; zoom.value = "1"; zoom.setAttribute("aria-label", "Crop zoom"); zoomLabel.appendChild(zoomText); zoomLabel.appendChild(zoom); controls.appendChild(zoomLabel); dialog.appendChild(controls);
+  const status = mk("p", "photo-crop-status"); status.setAttribute("role", "status"); dialog.appendChild(status);
+  const actions = mk("div", "photo-crop-actions"), cancel = mk("button", "btn alt", "Cancel"), save = mk("button", "btn", "Use photo");
+  cancel.type = save.type = "button"; actions.appendChild(cancel); actions.appendChild(save); dialog.appendChild(actions);
+  let rotation = 0, scale = 1, offsetX = 0, offsetY = 0, drag = null;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const draw = target => {
+    if (!ctx) throw new Error("Your browser could not create a photo preview.");
+    const size = target.width, ratio = size / previewSize, angle = rotation * Math.PI / 180;
+    const rotatedWidth = image.naturalWidth * Math.abs(Math.cos(angle)) + image.naturalHeight * Math.abs(Math.sin(angle));
+    const rotatedHeight = image.naturalWidth * Math.abs(Math.sin(angle)) + image.naturalHeight * Math.abs(Math.cos(angle));
+    const baseScale = Math.max(previewSize / rotatedWidth, previewSize / rotatedHeight);
+    const maxX = Math.max(0, (rotatedWidth * baseScale * scale - previewSize) / 2);
+    const maxY = Math.max(0, (rotatedHeight * baseScale * scale - previewSize) / 2);
+    offsetX = clamp(offsetX, -maxX, maxX); offsetY = clamp(offsetY, -maxY, maxY);
+    const context = target.getContext("2d"); if (!context) throw new Error("Your browser could not create the cropped photo.");
+    context.fillStyle = "#fff"; context.fillRect(0, 0, size, size); context.save();
+    context.translate(size / 2 + offsetX * ratio, size / 2 + offsetY * ratio); context.rotate(angle); context.scale(baseScale * scale * ratio, baseScale * scale * ratio);
+    context.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2); context.restore();
+  };
+  const redraw = () => { try { draw(canvas); status.textContent = "" } catch (error) { status.textContent = error.message } };
+  const rotate = degrees => { rotation = (rotation + degrees + 360) % 360; redraw() };
+  rotateLeft.onclick = () => rotate(-90); rotateRight.onclick = () => rotate(90);
+  zoom.oninput = () => { scale = Number(zoom.value); redraw() };
+  canvas.addEventListener("pointerdown", event => {
+    drag = { x: event.clientX, y: event.clientY, offsetX, offsetY }; canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const rect = canvas.getBoundingClientRect();
+    offsetX = drag.offsetX + (event.clientX - drag.x) * previewSize / rect.width;
+    offsetY = drag.offsetY + (event.clientY - drag.y) * previewSize / rect.height; redraw();
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => canvas.addEventListener(type, () => { drag = null }));
+  canvas.addEventListener("keydown", event => {
+    const step = event.shiftKey ? 1 : 10;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === "ArrowLeft") offsetX -= step;
+    if (event.key === "ArrowRight") offsetX += step;
+    if (event.key === "ArrowUp") offsetY -= step;
+    if (event.key === "ArrowDown") offsetY += step;
+    redraw();
+  });
+  const inertElements = Array.from(document.body.children).filter(element => element !== overlay).map(element => ({ element, wasInert: element.inert }));
+  const close = () => {
+    overlay.remove(); inertElements.forEach(({ element, wasInert }) => { element.inert = wasInert });
+    document.body.classList.remove("photo-crop-open"); URL.revokeObjectURL(objectUrl);
+    if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+  };
+  cancel.onclick = close;
+  save.onclick = async () => {
+    save.disabled = true; status.textContent = "Preparing photo…";
+    try {
+      const output = document.createElement("canvas"); output.width = output.height = 200; draw(output);
+      const photo = output.toDataURL("image/jpeg", .82); close(); await put("profile", { photo });
+    } catch (error) { status.textContent = "Could not crop the photo: " + error.message; save.disabled = false }
+  };
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); close(); return }
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(dialog.querySelectorAll("button:not(:disabled), input:not(:disabled), canvas[tabindex]"));
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  });
+  overlay.appendChild(dialog); inertElements.forEach(({ element }) => { element.inert = true });
+  document.body.classList.add("photo-crop-open"); document.body.appendChild(overlay); redraw(); zoom.focus();
+}
 function photoBox(a) {
   const pr = mine.profile || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Profile picture"));
   const row = mk("div", "item"); row.style.borderBottom = "0";
+  const icon = path => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.8"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", "path"); shape.setAttribute("d", path); svg.appendChild(shape); return svg;
+  };
   const sh = "width:96px;height:96px;border-radius:50%;border:2px solid var(--bd);flex:none;";
   if (typeof pr.photo === "string" && pr.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your profile picture"; im.src = pr.photo; im.style.cssText = sh + "object-fit:cover"; row.appendChild(im) }
   else { const ph = mk("div", null, (user.displayName || user.email || "?").charAt(0).toUpperCase()); ph.style.cssText = sh + "background:var(--soft);color:var(--tx);display:flex;align-items:center;justify-content:center;font-size:2rem"; row.appendChild(ph) }
-  const side = mk("div"); side.style.flex = "1"; const fi = mk("input"); fi.type = "file"; fi.accept = "image/*"; fi.setAttribute("aria-label", "Choose a profile picture"); side.appendChild(fi);
+  const side = mk("div"); side.style.flex = "1"; const choose = mk("label", "photo-picker"), fi = mk("input");
+  choose.appendChild(icon("M4 5h16v14H4z M5 16l4-4 3 3 2-2 5 5 M18 3v6 M15 6h6")); choose.appendChild(mk("span", null, "Choose photo"));
+  fi.type = "file"; fi.accept = "image/*"; fi.className = "photo-file"; fi.setAttribute("aria-label", "Choose a profile picture"); choose.appendChild(fi); side.appendChild(choose);
   fi.onchange = () => {
-    const f = fi.files[0]; if (!f) return; if (!f.type.startsWith("image/")) { msg = "Choose an image file."; render(); return }
+    const f = fi.files[0]; fi.value = ""; if (!f) return; if (!f.type.startsWith("image/")) { msg = "Choose an image file."; render(); return }
     const u = URL.createObjectURL(f), i = new Image();
-    i.onload = () => { const s = Math.min(i.width, i.height), c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(i, (i.width - s) / 2, (i.height - s) / 2, s, s, 0, 0, 200, 200); URL.revokeObjectURL(u); put("profile", { photo: c.toDataURL("image/jpeg", .82) }) };
-    i.onerror = () => { msg = "Couldn’t read that image."; render() }; i.src = u
+    i.onload = () => openPhotoCrop(i, u, fi);
+    i.onerror = () => { URL.revokeObjectURL(u); msg = "Couldn’t read that image."; render() }; i.src = u
   };
-  if (pr.photo) { const x = mk("button", "lnk", "Remove photo"); x.style.marginTop = "8px"; x.onclick = () => put("profile", { photo: null }); side.appendChild(x) }
+  if (pr.photo) { const x = mk("button", "lnk photo-remove"); x.appendChild(icon("M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6")); x.appendChild(document.createTextNode("Remove photo")); x.style.marginTop = "8px"; x.onclick = () => put("profile", { photo: null }); side.appendChild(x) }
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
 async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
