@@ -10,6 +10,81 @@ const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n))
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
 const fail = e => { const k = String(e.code || "").replace("auth/", ""); msg = ERR[k] || "Something went wrong: " + (e.message || k); render() };
+const POLICY_VERSION = "2026-12-18";
+const POLICY_DOCS = [
+  { id: "privacy", title: "Privacy Policy", path: "content/privacy.html" },
+  { id: "cookies", title: "Cookie Policy", path: "content/cookies.html" },
+  { id: "terms", title: "Terms and Conditions", path: "content/terms.html" }
+];
+let policyInertElements = [], policyGateUid = null;
+
+function hasCurrentPolicyConsent() {
+  const consent = mine.profile && mine.profile.policyConsent;
+  return !!(consent && consent.version === POLICY_VERSION && POLICY_DOCS.every(policy => consent.policies && consent.policies[policy.id] === true));
+}
+function closePolicyGate() {
+  const overlay = $("policyGate"); if (overlay) overlay.remove();
+  policyInertElements.forEach(({ element, wasInert }) => { element.inert = wasInert });
+  policyInertElements = []; policyGateUid = null; document.body.classList.remove("policy-required");
+}
+function showPolicyGate() {
+  if ($("policyGate") && policyGateUid === user.uid) return;
+  if ($("policyGate")) closePolicyGate();
+  const overlay = mk("div", "policy-backdrop"), dialog = mk("section", "policy-dialog");
+  overlay.id = "policyGate"; dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true"); dialog.setAttribute("aria-labelledby", "policy-title");
+  const title = mk("h2", null, "Please review and accept our policies"), intro = mk("p", null, "You must agree to all three policies before continuing to use your account.");
+  title.id = "policy-title"; dialog.appendChild(title); dialog.appendChild(intro);
+  const documents = mk("div", "policy-documents"), checks = [], status = mk("p", "policy-status");
+  status.setAttribute("role", "status"); dialog.appendChild(documents);
+  POLICY_DOCS.forEach(policy => {
+    const section = mk("details", "policy-document"), summary = mk("summary", null, policy.title), content = mk("div", "policy-document-content", "Loading policy…");
+    section.open = true; section.appendChild(summary); section.appendChild(content); documents.appendChild(section);
+    const label = mk("label", "policy-check"), checkbox = mk("input"), text = mk("span", null, "I have read and agree to the " + policy.title + ".");
+    checkbox.type = "checkbox"; label.appendChild(checkbox); label.appendChild(text); dialog.appendChild(label); checks.push(checkbox);
+  });
+  const accept = mk("button", "btn", "Agree and continue"); accept.type = "button"; accept.disabled = true;
+  let loadedPolicies = 0, failedPolicies = false;
+  const updateAccept = () => { accept.disabled = failedPolicies || loadedPolicies !== POLICY_DOCS.length || checks.some(checkbox => !checkbox.checked) };
+  checks.forEach(checkbox => checkbox.addEventListener("change", updateAccept));
+  POLICY_DOCS.forEach((policy, index) => {
+    const content = documents.querySelectorAll(".policy-document-content")[index];
+    fetch(policy.path).then(response => {
+      if (!response.ok) throw new Error("Could not load " + policy.title + ".");
+      return response.text();
+    }).then(html => { content.innerHTML = html; loadedPolicies++; updateAccept() }).catch(error => {
+      failedPolicies = true; content.textContent = error.message; status.textContent = "A policy could not be loaded. Check your connection and reload before accepting."; updateAccept();
+    });
+  });
+  accept.onclick = async () => {
+    if (accept.disabled || !user) return;
+    accept.disabled = true; status.textContent = "Saving your agreement…";
+    const policyConsent = { version: POLICY_VERSION, acceptedAt: Date.now(), policies: { privacy: true, cookies: true, terms: true } };
+    try {
+      await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", "profile"), { policyConsent }, { merge: true });
+      mine.profile = Object.assign(mine.profile || {}, { policyConsent }); render();
+    } catch (error) {
+      status.textContent = "Could not save your agreement: " + error.message; updateAccept();
+    }
+  };
+  dialog.appendChild(status); dialog.appendChild(accept);
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); return }
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(dialog.querySelectorAll("summary, input:not(:disabled), button:not(:disabled), a[href]"));
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  });
+  overlay.appendChild(dialog);
+  policyInertElements = Array.from(document.body.children).filter(element => element !== overlay).map(element => ({ element, wasInert: element.inert }));
+  policyInertElements.forEach(({ element }) => { element.inert = true });
+  policyGateUid = user.uid; document.body.classList.add("policy-required"); document.body.appendChild(overlay);
+  dialog.querySelector("summary").focus();
+}
+function syncPolicyGate() {
+  if (!user || hasCurrentPolicyConsent()) closePolicyGate();
+  else showPolicyGate();
+}
 
 async function init() {
   try { courses = (await (await fetch("courses.json")).json()).filter(c => !c.hidden) } catch (e) { msg = "Couldn’t load courses.json. Open the site through Live Server or GitHub Pages."; }
@@ -19,7 +94,7 @@ async function init() {
   if (!on) return;
   const [a, au, fs] = await Promise.all(["app", "auth", "firestore"].map(m => import(B + "firebase-" + m + ".js")));
   const app = a.initializeApp(cfg); F = { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
-  au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; RES = null; RESLOADED = false; if (u) await loadMine(); render() });
+  au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; RES = null; RESLOADED = false; if (u) { showPolicyGate(); await loadMine() } render() });
 }
 async function loadMine() { try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
 async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
@@ -70,11 +145,42 @@ function browse(a) {
   let last = ""; all.slice((pageHome - 1) * PER, pageHome * PER).forEach(({ c, h }) => { if (h !== last) { a.appendChild(mk("h2", null, h)); last = h } a.appendChild(card(c)) });
   pager(a, all.length, pageHome, p => { pageHome = p; render(); window.scrollTo({ top: 0 }) });
 }
-async function loadHtml(a, url, fallback, tab) {
+async function loadHtml(a, url, fallback, tab, onLoad) {
   const d = mk("div", "box"); a.appendChild(d);
-  try { const r = await fetch(url); if (!r.ok) throw 0; const t = await r.text(); if (view !== tab) return; d.innerHTML = t } catch (e) { d.textContent = fallback }
+  try { const r = await fetch(url); if (!r.ok) throw 0; const t = await r.text(); if (view !== tab) return; d.innerHTML = t; if (onLoad) onLoad(d) } catch (e) { d.textContent = fallback }
 }
-function about(a) { a.appendChild(mk("h2", null, "About us")); loadHtml(a, "content/about.html", "About text coming soon.", "about") }
+function initAboutTabs(d) {
+  const content = Array.from(d.childNodes), tabs = mk("div", "about-tabs"), panels = [], buttons = [];
+  if (!content.some(node => node.nodeType === 1 && node.matches("h3"))) return;
+  tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "About us sections"); d.textContent = ""; d.appendChild(tabs);
+  let panel = null;
+  content.forEach(node => {
+    if (node.nodeType === 1 && node.matches("h3")) {
+      const i = panels.length, tabId = "about-tab-" + i, panelId = "about-panel-" + i;
+      panel = mk("section", "about-panel"); panel.id = panelId; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", tabId); panel.hidden = i !== 0;
+      node.id = "about-heading-" + i; panel.appendChild(node); panels.push(panel);
+      const button = mk("button", "about-tab", node.textContent); button.type = "button"; button.id = tabId; button.setAttribute("role", "tab"); button.setAttribute("aria-controls", panelId); button.setAttribute("aria-selected", i === 0 ? "true" : "false"); button.tabIndex = i === 0 ? 0 : -1;
+      buttons.push(button); tabs.appendChild(button);
+    } else if (panel && (node.nodeType !== 3 || node.textContent.trim())) panel.appendChild(node);
+  });
+  const activate = i => {
+    buttons.forEach((button, index) => { const selected = index === i; button.setAttribute("aria-selected", String(selected)); button.tabIndex = selected ? 0 : -1; panels[index].hidden = !selected });
+  };
+  buttons.forEach((button, i) => {
+    button.addEventListener("click", () => activate(i));
+    button.addEventListener("keydown", event => {
+      let next;
+      if (event.key === "ArrowRight") next = (i + 1) % buttons.length;
+      else if (event.key === "ArrowLeft") next = (i + buttons.length - 1) % buttons.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = buttons.length - 1;
+      else return;
+      event.preventDefault(); activate(next); buttons[next].focus();
+    });
+  });
+  panels.forEach(item => d.appendChild(item));
+}
+function about(a) { a.appendChild(mk("h2", null, "About us")); loadHtml(a, "content/about.html", "About text coming soon.", "about", initAboutTabs) }
 function projectsView(a) {
   if (F && !PRLOADED) { PRLOADED = true; loadPR() }
   a.appendChild(mk("h2", null, "Projects")); a.appendChild(mk("p", "note", "Each project lists the certificates that prepare you for it. New and harder versions are added as new certificates arrive."));
@@ -143,6 +249,7 @@ function jobs(a) {
 }
 function support(a) {
   a.appendChild(mk("h2", null, "Support")); const f = mk("div", "box"); f.appendChild(mk("h3", null, "Ask a question or leave a comment"));
+  const donation = mk("p", "note", "Want to help keep H3 Certified growing? "); const donationLink = mk("a", null, "Visit the Donations page"); donationLink.href = "#donations"; donation.appendChild(donationLink); a.appendChild(donation);
   if (!user) f.appendChild(mk("p", "note", on ? "Sign in to send a message." : "Messages turn on once accounts are set up."));
   else {
     const sel = mk("select"); ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"].forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
@@ -152,6 +259,7 @@ function support(a) {
   }
   a.appendChild(f); a.appendChild(mk("h2", null, "Site updates")); loadHtml(a, "content/updates.html", "No updates yet.", "support");
 }
+function donations(a) { a.appendChild(mk("h2", null, "Donations")); loadHtml(a, "content/donations.html", "Thank you for supporting H3 Certified.", "donations") }
 function pageInfo(total, cur) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " programs" + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
 function pager(a, total, cur, go) {
   const pages = Math.ceil(total / PER); if (pages < 2) return;
@@ -179,7 +287,10 @@ function library(a) {
   });
   pager(a, L.length, pageLib, p => { pageLib = p; render(); window.scrollTo({ top: 0 }) });
 }
-function legal(a, k) { a.appendChild(mk("h2", null, k === "privacy" ? "Privacy policy" : "Terms & disclaimer")); loadHtml(a, "content/" + k + ".html", "Coming soon.", k) }
+function legal(a, k) {
+  const titles = { privacy: "Privacy Policy", cookies: "Cookie Policy", terms: "Terms and Conditions" };
+  a.appendChild(mk("h2", null, titles[k])); loadHtml(a, "content/" + k + ".html", "Coming soon.", k);
+}
 const isNew = c => c.added && (Date.now() - new Date(c.added)) < 14 * 864e5;
 const srt = (x, y) => sortBy === "new" ? String(y.added || "").localeCompare(String(x.added || "")) : sortBy === "az" ? x.title.localeCompare(y.title) : 0;
 function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.marginLeft = "12px"; b.onclick = async () => { try { await F.fs.addDoc(F.fs.collection(F.db, "reports"), { uid: user.uid, type, targetId: id, created: Date.now() }); b.textContent = "Reported, thank you"; b.disabled = true } catch (e) { msg = "Couldn’t send report: " + e.message; render() } }; return b }
@@ -277,24 +388,79 @@ function account(a) {
   const nm = inp("text", "Username (new accounts)"), em = inp("email", "Email"), pw = inp("password", "Password");
   const btn = (t, cl, fn) => { const b = mk("button", "btn " + cl, t); b.style.margin = "10px 8px 0 0"; b.onclick = fn; bx.appendChild(b) };
   btn("Sign in", "", () => F.au.signInWithEmailAndPassword(F.auth, em.value.trim(), pw.value).catch(fail));
-  btn("Create account", "alt", async () => { const n = nm.value.trim(); if (!uok(n)) { msg = "Choose a username: 3–20 letters, numbers or underscores."; render(); return } try { const t = await F.fs.getDoc(F.fs.doc(F.db, "usernames", ukey(n))); if (t.exists()) { msg = "That username is taken. Try another."; render(); return } const c = await F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value); await claimName(n, c.user); render() } catch (e) { fail(e) } });
+  btn("Create account", "alt", async () => { const n = nm.value.trim(); if (!uok(n)) { msg = "Choose a username: 3–20 letters, numbers or underscores."; render(); return } try { const t = await F.fs.getDoc(F.fs.doc(F.db, "usernames", ukey(n))); if (t.exists()) { msg = "That username is taken. Try another."; render(); return } const c = await F.au.createUserWithEmailAndPassword(F.auth, em.value.trim(), pw.value); user = c.user; mine = {}; render(); await claimName(n, c.user); render() } catch (e) { fail(e) } });
   btn("Continue with Google", "alt", () => F.au.signInWithPopup(F.auth, new F.au.GoogleAuthProvider()).catch(fail));
   const rp = mk("button", "lnk", "Forgot password?"); rp.style.display = "block"; rp.style.marginTop = "12px"; rp.onclick = () => em.value ? F.au.sendPasswordResetEmail(F.auth, em.value.trim()).then(() => { msg = "Password reset email sent."; render() }).catch(fail) : (msg = "Enter your email first.", render()); bx.appendChild(rp);
 }
-const TABS = [["browse", "Home"], ["about", "About us"], ["library", "Library"], ["projects", "Projects"], ["portfolio", "Portfolio"], ["jobs", "Jobs"], ["support", "Support"], ["account", "Account"], ["login", "Login / Sign Up"]];
+const NAV_GROUPS = [
+  { label: "Home", entries: [{ view: "browse", label: "Home" }, { view: "library", label: "Library" }] },
+  { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
+  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] },
+  { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "donations", label: "Donations" }] },
+  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "projects", label: "Projects" }] }
+];
+function closeNavMenus() {
+  const n = $("nav"); if (!n) return;
+  n.querySelectorAll(".nav-group.open").forEach(group => {
+    group.classList.remove("open"); group.querySelector(".nav-trigger").setAttribute("aria-expanded", "false"); group.querySelector(".nav-dropdown").hidden = true;
+  });
+}
+function visitNavRoute(target) {
+  msg = ""; closeNavMenus();
+  const hash = target === "browse" ? "" : "#" + target;
+  if (location.hash === hash) render(); else location.hash = hash;
+}
 function render() {
-  view = location.hash.slice(1) || "browse"; if (!TABS.some(t => t[0] === view) && !["privacy", "terms"].includes(view)) view = "browse";
+  view = location.hash.slice(1) || "browse"; if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
-  TABS.forEach(([v, t]) => {
-    const out = v === "login" && user, b = mk("button", "tab" + (view === v ? " on" : ""), out ? "Sign out" : t);
-    b.onclick = () => { msg = ""; if (out) F.au.signOut(F.auth).then(() => { msg = "You’re signed out."; location.hash = ""; render() }).catch(e => { msg = "Couldn’t sign out: " + e.message; render() }); else location.hash = v === "browse" ? "" : v };
-    n.appendChild(b)
+  NAV_GROUPS.forEach(group => {
+    const key = group.label.toLowerCase().replace(/[^a-z0-9]+/g, "-"), active = group.entries.some(entry => entry.view === view) || (group.label === "Account" && view === "login");
+    const wrapper = mk("div", "nav-group" + (active ? " active" : "")), trigger = mk("button", "tab nav-trigger" + (active ? " on" : ""), group.label), dropdown = mk("div", "nav-dropdown");
+    trigger.type = "button"; trigger.setAttribute("aria-expanded", "false"); trigger.setAttribute("aria-controls", "nav-dropdown-" + key);
+    const chevron = mk("span", "nav-chevron", "▾"); chevron.setAttribute("aria-hidden", "true"); trigger.appendChild(chevron);
+    dropdown.id = "nav-dropdown-" + key; dropdown.hidden = true;
+    const entries = group.entries.slice();
+    if (group.label === "Account") entries.push(user ? { action: "signout", label: "Sign out" } : { view: "login", label: "Log in / Sign up" });
+    entries.forEach(entry => {
+      const item = mk("button", "nav-item" + (entry.view === view ? " on" : ""), entry.label); item.type = "button";
+      if (entry.view === view) item.setAttribute("aria-current", "page");
+      item.onclick = () => {
+        if (entry.action === "signout") {
+          closeNavMenus();
+          F.au.signOut(F.auth).then(() => { msg = "You’re signed out."; location.hash = ""; render() }).catch(e => { msg = "Couldn’t sign out: " + e.message; render() });
+        } else visitNavRoute(entry.view);
+      };
+      dropdown.appendChild(item);
+    });
+    const openDropdown = () => {
+      closeNavMenus(); wrapper.classList.add("open"); dropdown.hidden = false; trigger.setAttribute("aria-expanded", "true");
+    };
+    const closeDropdown = () => {
+      wrapper.classList.remove("open"); dropdown.hidden = true; trigger.setAttribute("aria-expanded", "false");
+    };
+    wrapper.addEventListener("mouseenter", openDropdown);
+    wrapper.addEventListener("mouseleave", () => {
+      if (wrapper.contains(document.activeElement) && document.activeElement !== trigger) return;
+      closeDropdown();
+    });
+    trigger.onclick = () => {
+      if (dropdown.hidden || wrapper.matches(":hover")) openDropdown(); else closeDropdown();
+    };
+    wrapper.addEventListener("keydown", event => {
+      if (event.key === "Escape") { closeNavMenus(); trigger.focus() }
+    });
+    wrapper.addEventListener("focusout", () => {
+      setTimeout(() => { if (!wrapper.contains(document.activeElement) && !wrapper.matches(":hover")) closeDropdown() }, 0);
+    });
+    wrapper.appendChild(trigger); wrapper.appendChild(dropdown); n.appendChild(wrapper);
   });
   $("who").textContent = user ? "Signed in as " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
   const me = $("me"); me.hidden = !user; me.textContent = ""; if (user) { const p = mine.profile || {}; if (typeof p.photo === "string" && p.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your account"; im.src = p.photo; me.appendChild(im) } else me.textContent = (user.displayName || user.email || "?").charAt(0).toUpperCase() }
-  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, support, account, login: account }[view])(a);
+  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, support, donations, account, login: account }[view])(a);
+  syncPolicyGate();
 }
+document.addEventListener("click", event => { const n = $("nav"); if (n && !n.contains(event.target)) closeNavMenus() });
 window.addEventListener("hashchange", render); function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t) } catch (e) { } const b = $("themeBtn"); if (b) { b.textContent = t === "blueprint" ? "☀ Light" : "☾ Blueprint"; b.setAttribute("aria-pressed", String(t === "blueprint")) } }
 { const tb = $("themeBtn"); if (tb) { tb.onclick = () => applyTheme(document.documentElement.dataset.theme === "blueprint" ? "light" : "blueprint"); applyTheme(document.documentElement.dataset.theme === "blueprint" ? "blueprint" : "light") } }
 init();

@@ -38,14 +38,22 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600}
 header.brand .right{display:flex;align-items:center;gap:12px}
 #me{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#333;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.4rem;overflow:hidden;text-decoration:none}
 #me[hidden]{display:none}#me img{width:100%;height:100%;object-fit:cover}
-nav{display:flex;background:linear-gradient(#161616,#000);overflow-x:auto;position:sticky;top:0;z-index:20;border-bottom:3px solid var(--or);box-shadow:0 8px 18px rgba(0,0,0,.22);scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-.tab{flex:1 0 auto;min-width:104px;position:relative;font:inherit;font-size:.98rem;font-weight:500;letter-spacing:.02em;padding:17px 14px;background:transparent;color:#e8e8e8;border:0;border-left:1px solid rgba(255,255,255,.22);cursor:pointer;text-align:center;transition:background .18s,color .18s,box-shadow .18s}
-.tab:first-child{border-left:0}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#161616,#000);position:sticky;top:0;z-index:20;border-bottom:3px solid var(--or);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+nav>.nav-group{position:relative;min-width:0}
+.tab{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;position:relative;font:inherit;font-size:clamp(.7rem,.98vw,.98rem);font-weight:500;letter-spacing:.02em;padding:17px 6px;background:transparent;color:#e8e8e8;border:0;cursor:pointer;text-align:center;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s}
+nav>.nav-group:not(:first-child)>.tab{border-left:1px solid rgba(255,255,255,.22)}
 .tab:hover{background:var(--or);color:var(--bk)}
 .tab:active{background:var(--blue);color:#fff}
 .tab:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 .tab.on,.tab.on:hover{background:var(--blue);color:#fff;font-weight:600;box-shadow:inset 0 -4px 0 var(--or)}
+.nav-chevron{font-size:.75em}
+.nav-dropdown{position:absolute;top:100%;left:0;z-index:21;display:grid;min-width:max(100%,180px);max-width:calc(100vw - 8px);padding:4px;background:#090909;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+.nav-group:nth-last-child(-n+2) .nav-dropdown{left:auto;right:0}
+.nav-dropdown[hidden]{display:none}
+.nav-item{width:100%;padding:11px 14px;border:0;background:transparent;color:#e8e8e8;font:inherit;text-align:left;white-space:nowrap;cursor:pointer}
+.nav-item:hover,.nav-item:focus-visible{background:var(--or);color:var(--bk)}
+.nav-item.on{background:var(--blue);color:#fff;font-weight:600}
+@media(max-width:420px){.tab{font-size:.7rem;letter-spacing:0;padding:14px 2px;gap:3px}}
 .wrap{max-width:780px;margin:0 auto;padding:30px 16px 70px}
 h2{font-size:1.25rem;margin:1.5em 0 .3em}h3{font-size:1.02rem;margin:0}
 .note,.meta{color:var(--mu);font-size:.88rem}
@@ -74,6 +82,26 @@ input,textarea,.box select{font:inherit;padding:10px 12px;border:2px solid var(-
 .acts{margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:.92rem}
 a{color:var(--ac);font-weight:600}.acts button,.lnk{font:inherit;color:var(--ac);background:none;border:0;padding:0;font-weight:600;cursor:pointer}
 .btn{font:inherit;padding:10px 18px;border:2px solid var(--bd);background:var(--or);color:var(--bk);cursor:pointer;font-weight:700}.btn.alt{background:var(--field);color:var(--tx)}
+.about-tabs{display:flex;gap:8px;overflow-x:auto;border-bottom:2px solid var(--bd);margin-bottom:16px}
+.about-tab{flex:0 0 auto;font:inherit;font-weight:600;padding:10px 14px;border:2px solid var(--bd);border-bottom:0;background:var(--field);color:var(--tx);cursor:pointer}
+.about-tab[aria-selected="true"]{background:var(--or);color:var(--bk);border-color:var(--or)}
+.about-tab:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.about-panel[hidden]{display:none}
+body.policy-required{overflow:hidden}
+.policy-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78)}
+.policy-dialog{width:min(900px,100%);max-height:94vh;overflow:auto;padding:20px;background:var(--card);color:var(--tx);border:3px solid var(--bd);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.policy-dialog h2{margin:0 0 8px}
+.policy-documents{max-height:48vh;overflow:auto;border:1px solid var(--bd);padding:8px}
+.policy-document{border-bottom:1px solid var(--line);padding:8px}
+.policy-document:last-child{border-bottom:0}
+.policy-document summary{font-weight:700;cursor:pointer}
+.policy-document-content{padding:10px 4px;overflow-wrap:anywhere}
+.policy-document-content table{width:100%;border-collapse:collapse}
+.policy-document-content th,.policy-document-content td{padding:6px;border:1px solid var(--line);text-align:left;vertical-align:top}
+.policy-check{display:flex;align-items:flex-start;gap:10px;margin:12px 0}
+.policy-check input{flex:0 0 20px;width:20px;height:20px;margin-top:3px;accent-color:var(--ok)}
+.policy-status{min-height:1.5em;color:var(--warn)}
+.policy-dialog .btn:disabled{opacity:.55;cursor:not-allowed}
 .rev{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.r{margin:8px 0}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;accent-color:var(--ok)}
 #msg{margin:0 0 10px;color:var(--warn);font-weight:600}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -88,7 +116,7 @@ footer{margin-top:40px}
 <header class="brand"><h1>H3 Certified<span class="beta">Beta</span></h1><div class="right"><span id="who"></span><button id="themeBtn" type="button"></button><a id="me" href="#account" hidden aria-label="Your account"></a></div></header>
 <nav id="nav" aria-label="Main"></nav>
 <div class="wrap"><div id="msg" role="status"></div><main id="app"></main>
-<footer class="note">Links are checked weekly. Found a broken link or a good course? Use the Support tab. · <a href="#privacy">Privacy</a> · <a href="#terms">Terms &amp; disclaimer</a></footer></div>
+<footer class="note">Links are checked weekly. Found a broken link or a good course? Use the Support tab. · <a href="#privacy">Privacy Policy</a> · <a href="#cookies">Cookie Policy</a> · <a href="#terms">Terms and Conditions</a></footer></div>
 <div id="bounce3d" aria-hidden="true"></div><div id="bounce" aria-hidden="true"></div><button id="bounceBtn" type="button"></button>
 <script type="module" src="app.js"></script><script type="module" src="bounce3d.js"></script>
 </body></html>
