@@ -101,7 +101,7 @@ service cloud.firestore {
     match /portfolio/{pid} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media', 'copiedFrom', 'copiedFromName'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media', 'copiedFrom', 'copiedFromName', 'certification'])
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 5000
@@ -112,6 +112,12 @@ service cloud.firestore {
         && (!('instructions' in request.resource.data) || (request.resource.data.instructions is string && request.resource.data.instructions.size() <= 9000 && safeText(request.resource.data.instructions)))
         && (!('copiedFrom' in request.resource.data) || (request.resource.data.copiedFrom is string && request.resource.data.copiedFrom.size() <= 128))
         && (!('copiedFromName' in request.resource.data) || (request.resource.data.copiedFromName is string && request.resource.data.copiedFromName.size() <= 60 && safeText(request.resource.data.copiedFromName)))
+        && (!('certification' in request.resource.data) || (request.resource.data.certification is map
+          && request.resource.data.certification.keys().hasOnly(['id', 'title', 'provider'])
+          && request.resource.data.certification.id is string && request.resource.data.certification.id.size() <= 64
+          && request.resource.data.certification.title is string && request.resource.data.certification.title.size() > 0 && request.resource.data.certification.title.size() <= 160
+          && request.resource.data.certification.provider is string && request.resource.data.certification.provider.size() > 0 && request.resource.data.certification.provider.size() <= 100
+          && safeText(request.resource.data.certification.id) && safeText(request.resource.data.certification.title) && safeText(request.resource.data.certification.provider)))
         && validPortfolioMedia(request.resource.data, request.auth.uid, pid);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       match /comments/{cid} {

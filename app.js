@@ -250,18 +250,26 @@ function portfolio(a) {
   else {
     f.appendChild(mk("h3", null, "Share a project"));
     const draft = portfolioDraft || {};
-    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media is not copied; add your own files. The published post will credit the source."));
+    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification you completed. The published post will credit the source."));
     const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
     const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
     ps.value = draft.projectId || "";
+    const certificationSelect = mk("select"); certificationSelect.setAttribute("aria-label", "Certification used (optional)"); certificationSelect.style.cssText = ps.style.cssText;
+    const noCertification = mk("option", null, "Certification used (optional) — none"); noCertification.value = ""; certificationSelect.appendChild(noCertification);
+    const completedCertifications = courses.filter(course => (mine[course.id] || {}).completed);
+    completedCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
+    certificationSelect.value = draft.certificationId || "";
+    const certificationNote = completedCertifications.length
+      ? mk("p", "note", "Choose a certification you have marked complete in your account. This is self-reported.")
+      : mk("p", "note", "No completed certifications are in your account yet. This field is optional.");
     const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
     const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
     const files = mk("input"); files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos or videos");
     const limits = mk("p", "note", "Add up to 5 photos or videos. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
     const status = mk("p", "note"); status.setAttribute("role", "status");
-    const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, ta, ins, files];
+    const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins, files];
     portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
-    [ti, ps, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
+    [ti, ps, certificationSelect, certificationNote, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
     b.onclick = async () => {
       const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
       if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
@@ -270,7 +278,7 @@ function portfolio(a) {
       try { validatePortfolioFiles(selected); assertContentAllowed(selected.map(file => file.name)) } catch (error) { status.textContent = error.message; files.focus(); return }
       b.disabled = true; fields.forEach(field => { field.disabled = true });
       try {
-        await publish(ti.value.trim(), ps.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
+        await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
           status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
         }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
         portfolioDraft = null;
@@ -287,6 +295,7 @@ function portfolio(a) {
   posts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
+    if (p.certification && typeof p.certification.title === "string") d.appendChild(mk("div", "meta", "Certification used (self-reported): " + p.certification.title + (p.certification.provider ? " — " + p.certification.provider : "")));
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
     if (typeof p.instructions === "string" && p.instructions.trim()) {
       d.appendChild(mk("h4", null, "How to build it")); const list = mk("ol");
@@ -541,9 +550,11 @@ async function deletePortfolioComment(postId, commentId) {
     msg = "Comment deleted."; await loadPortfolioComments(postId, true);
   } catch (error) { msg = "Couldn’t delete comment: " + error.message; render() }
 }
-async function publish(title, projectId, body, instructions, files, onProgress, copiedFrom) {
+async function publish(title, projectId, certificationId, body, instructions, files, onProgress, copiedFrom) {
   if (!title || !body) throw new Error("Add a project title and description.");
-  assertContentAllowed(title, body, instructions, user.displayName || "member", files.map(file => file.name));
+  const certification = certificationId ? courses.find(course => course.id === certificationId && (mine[course.id] || {}).completed) : null;
+  if (certificationId && !certification) throw new Error("Select a certification you have marked complete in your account.");
+  assertContentAllowed(title, body, instructions, user.displayName || "member", files.map(file => file.name), certification && [certification.title, certification.provider]);
   validatePortfolioFiles(files);
   const postRef = F.fs.doc(F.fs.collection(F.db, "portfolio")), uploaded = [], media = [];
   try {
@@ -553,6 +564,7 @@ async function publish(title, projectId, body, instructions, files, onProgress, 
       uploaded.push(completedRef); media.push({ path, type: file.type });
     }
     const post = { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() };
+    if (certification) post.certification = { id: certification.id, title: certification.title, provider: certification.provider };
     if (copiedFrom) { post.copiedFrom = copiedFrom.id; post.copiedFromName = copiedFrom.name }
     await F.fs.setDoc(postRef, post);
   } catch (error) {
