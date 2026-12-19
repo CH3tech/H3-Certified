@@ -6,18 +6,20 @@ const $ = i => document.getElementById(i);
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
-const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
+const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
+const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, ADMIN_ROLE = "", ADMIN_ACCESS_LOADED = false, ADMIN_ACCESS_ERROR = "", ADMIN_ROLES_ERROR = "", ADMIN_REPORTS_ERROR = "", ADMIN_ROLES_LOADING = false, ADMIN_REPORTS_LOADING = false, SITE_SETTINGS = null, SITE_SETTINGS_LOADED = false, SITE_SETTINGS_ERROR = "", SITE_UPDATES = [], SITE_UPDATES_LOADED = false, SITE_UPDATES_ERROR = "", ADMIN_ASSIGNED_ROLES = null, ADMIN_REPORTS = null, ADMIN_EDITING_UPDATE = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
 const fail = e => { const k = String(e.code || "").replace("auth/", ""); msg = ERR[k] || "Something went wrong: " + (e.message || k); render() };
-const POLICY_VERSION = "2026-12-18";
+const POLICY_VERSION = "2026-12-20";
+const COOKIE_CONSENT_KEY = "h3-cookie-consent-v1";
 const POLICY_DOCS = [
   { id: "privacy", title: "Privacy Policy", path: "content/privacy.html" },
   { id: "cookies", title: "Cookie Policy", path: "content/cookies.html" },
   { id: "terms", title: "Terms and Conditions", path: "content/terms.html" }
 ];
-let policyInertElements = [], policyGateUid = null;
+let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKIE_CUSTOMIZING = false;
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -83,8 +85,58 @@ function showPolicyGate() {
   dialog.querySelector("summary").focus();
 }
 function syncPolicyGate() {
-  if (!user || hasCurrentPolicyConsent()) closePolicyGate();
+  if (!user || hasCurrentPolicyConsent() || (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite())) closePolicyGate();
   else showPolicyGate();
+}
+
+function readCookieConsent() {
+  try {
+    const stored = localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (!stored) return null;
+    const consent = JSON.parse(stored);
+    return consent && consent.version === 1 && typeof consent.preferences === "boolean" ? consent : null;
+  } catch (error) {
+    msg = "Couldn’t read cookie choices: " + error.message;
+    return null;
+  }
+}
+function saveCookieConsent(preferences) {
+  const consent = { version: 1, essential: true, preferences: !!preferences, analytics: false, marketing: false, savedAt: Date.now() };
+  try {
+    if (preferences) localStorage.setItem("theme", document.documentElement.dataset.theme === "blueprint" ? "blueprint" : "light");
+    else localStorage.removeItem("theme");
+    localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(consent));
+    COOKIE_CONSENT = consent; COOKIE_CUSTOMIZING = false; msg = "";
+    applyTheme(preferences ? document.documentElement.dataset.theme : "light", false);
+    render();
+  } catch (error) {
+    msg = "Couldn’t save cookie choices: " + error.message; render();
+  }
+}
+function renderCookieNotice() {
+  const notice = $("cookieNotice"); if (!notice) return;
+  notice.textContent = "";
+  if (COOKIE_CONSENT && !COOKIE_CUSTOMIZING) { notice.hidden = true; return }
+  notice.hidden = false;
+  notice.appendChild(mk("h2", null, COOKIE_CUSTOMIZING ? "Cookie settings" : "Your cookie choices"));
+  const description = mk("p", null, "Essential storage supports sign-in, security, and your cookie choice. Optional preference storage remembers your theme. We don’t use analytics or marketing cookies.");
+  notice.appendChild(description);
+  const policyLink = mk("a", null, "Read the Cookie Policy"); policyLink.href = "#cookies"; notice.appendChild(policyLink);
+  const actions = mk("div", "cookie-actions");
+  const button = (label, style, action) => { const element = mk("button", "btn " + style, label); element.type = "button"; element.onclick = action; actions.appendChild(element) };
+  if (COOKIE_CUSTOMIZING) {
+    const essential = mk("label", "cookie-category"), required = mk("input"), requiredText = mk("span", null, "Essential storage — always on");
+    required.type = "checkbox"; required.checked = true; required.disabled = true; essential.appendChild(required); essential.appendChild(requiredText); notice.appendChild(essential);
+    const preferences = mk("label", "cookie-category"), optional = mk("input"), optionalText = mk("span", null, "Preferences — remember my theme on this device");
+    optional.type = "checkbox"; optional.checked = !!(COOKIE_CONSENT && COOKIE_CONSENT.preferences); preferences.appendChild(optional); preferences.appendChild(optionalText); notice.appendChild(preferences);
+    button("Save choices", "", () => saveCookieConsent(optional.checked));
+    button("Cancel", "alt", () => { COOKIE_CUSTOMIZING = false; renderCookieNotice() });
+  } else {
+    button("Accept preferences", "", () => saveCookieConsent(true));
+    button("Reject optional", "alt", () => saveCookieConsent(false));
+    button("Customize", "alt", () => { COOKIE_CUSTOMIZING = true; renderCookieNotice() });
+  }
+  notice.appendChild(actions);
 }
 
 async function init() {
@@ -95,9 +147,68 @@ async function init() {
   if (!on) return;
   const [a, au, fs, st] = await Promise.all(["app", "auth", "firestore", "storage"].map(m => import(B + "firebase-" + m + ".js")));
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
-  au.onAuthStateChanged(F.auth, async u => { user = u; mine = {}; RES = null; RESLOADED = false; if (u) { showPolicyGate(); await loadMine() } render() });
+  await Promise.all([loadSiteSettings(), loadAnnouncements()]);
+  au.onAuthStateChanged(F.auth, async u => {
+    user = u; mine = {}; RES = null; RESLOADED = false; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    render();
+    if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
+    render();
+  });
 }
-async function loadMine() { try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
+function canManageSite() { return ADMIN_ROLE === "owner" || ADMIN_ROLE === "admin" }
+function canModerateContent() { return canManageSite() || ADMIN_ROLE === "moderator" }
+function canEditUpdates() { return canManageSite() || ADMIN_ROLE === "editor" }
+function hasAdminPortalAccess() { return canModerateContent() || ADMIN_ROLE === "editor" }
+async function loadAdminAccess(account) {
+  ADMIN_ACCESS_ERROR = "";
+  try {
+    if (account.email === ADMIN_EMAIL) {
+      if (!account.emailVerified) throw new Error("Verify this email address before using the owner portal.");
+      ADMIN_ROLE = "owner"; return;
+    }
+    const snapshot = await F.fs.getDoc(F.fs.doc(F.db, "siteAdmins", account.uid));
+    const role = snapshot.exists() ? snapshot.data().role : "";
+    if (["admin", "moderator", "editor"].includes(role)) ADMIN_ROLE = role;
+  } catch (error) {
+    ADMIN_ACCESS_ERROR = "Couldn’t verify admin access: " + error.message;
+  } finally { ADMIN_ACCESS_LOADED = true }
+}
+async function syncUserDirectory(account) {
+  if (!account.email || (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite())) return;
+  try {
+    await F.fs.setDoc(F.fs.doc(F.db, "userDirectory", account.uid), { email: account.email, updated: Date.now() }, { merge: true });
+  } catch (error) { msg = "Couldn’t update your account directory entry: " + error.message }
+}
+async function loadSiteSettings() {
+  try {
+    const snapshot = await F.fs.getDoc(F.fs.doc(F.db, "siteSettings", "site"));
+    SITE_SETTINGS = Object.assign({ maintenance: false, maintenanceMessage: "" }, snapshot.exists() ? snapshot.data() : {});
+  } catch (error) { SITE_SETTINGS_ERROR = "Couldn’t check site availability: " + error.message }
+  SITE_SETTINGS_LOADED = true;
+}
+async function loadAnnouncements() {
+  try {
+    const { collection, query, orderBy, getDocs } = F.fs;
+    const snapshot = await getDocs(query(collection(F.db, "updates"), orderBy("created", "desc")));
+    const updates = snapshot.docs.map(item => Object.assign({ id: item.id }, item.data()));
+    let versionFloor = updates.length;
+    updates.forEach(item => { if (Number.isInteger(item.version) && item.version > versionFloor) versionFloor = item.version });
+    const usedVersions = new Set(updates.filter(item => Number.isInteger(item.version) && item.version > 0).map(item => item.version));
+    SITE_UPDATES = updates.map(item => {
+      if (!Number.isInteger(item.version) || item.version < 1) {
+        while (usedVersions.has(versionFloor)) versionFloor--;
+        item.version = versionFloor--;
+        usedVersions.add(item.version);
+      }
+      return item;
+    });
+    SITE_UPDATES_ERROR = "";
+  } catch (error) { SITE_UPDATES_ERROR = "Couldn’t load site updates: " + error.message }
+  SITE_UPDATES_LOADED = true;
+}
+function nextUpdateVersion() { return SITE_UPDATES.reduce((highest, item) => Math.max(highest, Number.isInteger(item.version) ? item.version : 0), 0) + 1 }
+function updateDateTime(timestamp) { return timestamp ? new Date(timestamp).toLocaleString() : "Date unavailable" }
+async function loadMine() { if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) return; try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
 async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
 async function put(id, p) { try { assertContentAllowed(Object.entries(p).filter(([key]) => key !== "photo" && key !== "policyConsent").map(([, value]) => value)); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true }); mine[id] = Object.assign(mine[id] || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
 async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); assertContentAllowed(name, comment); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
@@ -105,10 +216,11 @@ async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews",
 function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md first."; render(); return true } if (!user) { msg = "Sign in or create an account first."; location.hash = "account"; render(); return true } return false }
 
 function panel(c) {
-  const p = mk("div", "rev"), L = revs[c.id] || [], own = user && L.find(r => r.uid === user.uid);
+  const p = mk("div", "rev"), L = revs[c.id] || [], canReview = !!(user && (mine[c.id] || {}).completed), own = canReview && L.find(r => r.uid === user.uid);
   if (!L.length) p.appendChild(mk("p", "note", "No reviews yet."));
-  L.forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
-  if (!user) { p.appendChild(mk("p", "note", on ? "Sign in to rate this program." : "Reviews turn on once accounts are set up.")); return p }
+  L.forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { if (canReview) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
+  if (!user) { p.appendChild(mk("p", "note", on ? "Sign in and complete this program to rate or review it." : "Reviews turn on once accounts are set up.")); return p }
+  if (!canReview) { p.appendChild(mk("p", "note", "Complete this program in your library to rate or review it. You can still read all reviews and ratings.")); return p }
   const sel = mk("select"); sel.setAttribute("aria-label", "Rating"); [5, 4, 3, 2, 1].forEach(n => { const o = mk("option", null, n + " – " + stars(n)); o.value = n; sel.appendChild(o) }); if (own) sel.value = own.rating;
   const ta = mk("textarea"); ta.maxLength = 1000; ta.rows = 3; ta.placeholder = "Comment (optional)"; ta.setAttribute("aria-label", "Comment"); if (own) ta.value = own.comment || "";
   const b = mk("button", "btn", own ? "Update review" : "Post review"); b.onclick = () => postRev(c.id, sel.value, ta.value.trim());
@@ -125,7 +237,7 @@ function card(c) {
   if (ok(c.altLink)) { const l = mk("a", null, "Alternate link"); l.href = c.altLink; l.target = "_blank"; l.rel = "noopener"; a.appendChild(l) }
   const cp = mk("button", null, "Copy resume line"); cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(c.resumeLine); cp.textContent = "Copied" };
   const sv = mk("button", null, m.saved ? "Remove from library" : "Add to library"); sv.onclick = () => m.saved ? put(c.id, { saved: false, completed: false, completedAt: null }) : (need() || put(c.id, { saved: true, savedAt: Date.now() }));
-  const rv = mk("button", null, open[c.id] ? "Hide reviews" : "Rate & review"); rv.onclick = () => { open[c.id] = !open[c.id]; if (open[c.id] && F && !REVLOADED[c.id]) loadCourseRevs(c.id); render() };
+  const rv = mk("button", null, open[c.id] ? "Hide reviews" : m.completed ? "Rate & review" : "Reviews & ratings"); rv.onclick = () => { open[c.id] = !open[c.id]; if (open[c.id] && F && !REVLOADED[c.id]) loadCourseRevs(c.id); render() };
   [cp, sv, rv].forEach(x => a.appendChild(x)); d.appendChild(a); if (open[c.id]) d.appendChild(panel(c)); return d;
 }
 function browse(a) {
@@ -250,18 +362,21 @@ function portfolio(a) {
   else {
     f.appendChild(mk("h3", null, "Share a project"));
     const draft = portfolioDraft || {};
-    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification you completed. The published post will credit the source."));
+    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification saved in your account. The published post will credit the source."));
     const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
     const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
     ps.value = draft.projectId || "";
     const certificationSelect = mk("select"); certificationSelect.setAttribute("aria-label", "Certification used (optional)"); certificationSelect.style.cssText = ps.style.cssText;
     const noCertification = mk("option", null, "Certification used (optional) — none"); noCertification.value = ""; certificationSelect.appendChild(noCertification);
-    const completedCertifications = courses.filter(course => (mine[course.id] || {}).completed);
-    completedCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
+    const availableCertifications = courses.filter(course => {
+      const progress = mine[course.id] || {};
+      return progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed;
+    });
+    availableCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
     certificationSelect.value = draft.certificationId || "";
-    const certificationNote = completedCertifications.length
-      ? mk("p", "note", "Choose a certification you have marked complete in your account. This is self-reported.")
-      : mk("p", "note", "No completed certifications are in your account yet. This field is optional.");
+    const certificationNote = availableCertifications.length
+      ? mk("p", "note", "Choose a certification saved in your library, in progress, or marked complete. This is self-reported.")
+      : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
     const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
     const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
     const files = mk("input"); files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos or videos");
@@ -295,7 +410,10 @@ function portfolio(a) {
   posts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
-    if (p.certification && typeof p.certification.title === "string") d.appendChild(mk("div", "meta", "Certification used (self-reported): " + p.certification.title + (p.certification.provider ? " — " + p.certification.provider : "")));
+    if (p.certification && typeof p.certification.title === "string") {
+      const state = { saved: "Saved", "in-progress": "In progress", completed: "Completed" }[p.certification.status] || "Selected";
+      d.appendChild(mk("div", "meta", "Certification (" + state + ", self-reported): " + p.certification.title + (p.certification.provider ? " — " + p.certification.provider : "")));
+    }
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
     if (typeof p.instructions === "string" && p.instructions.trim()) {
       d.appendChild(mk("h4", null, "How to build it")); const list = mk("ol");
@@ -305,7 +423,9 @@ function portfolio(a) {
     renderPortfolioMedia(d, p);
     const copy = mk("button", "btn alt", "Copy project details"); copy.style.marginTop = "8px"; copy.onclick = () => copyPortfolioDetails(p); d.appendChild(copy);
     d.appendChild(portfolioCommentPanel(p));
-    if (user && p.uid === user.uid) { const x = mk("button", "lnk", "Delete my entry"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media); d.appendChild(x) } else if (user) d.appendChild(reportBtn("portfolio", p.id));
+    if (user && (p.uid === user.uid || canManageSite())) {
+      const x = mk("button", "lnk", p.uid === user.uid ? "Delete my entry" : "Delete post"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media, p.uid); d.appendChild(x);
+    } else if (user) d.appendChild(reportBtn("portfolio", p.id));
     a.appendChild(d)
   });
   if (!PORTFOLIO_PROFILE_ROUTE) {
@@ -339,7 +459,7 @@ function portfolioCommentPanel(post) {
     const row = mk("div", "r"); row.appendChild(mk("b", null, comment.name || "Member"));
     const text = mk("div", null, comment.text); text.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; row.appendChild(text);
     row.appendChild(mk("div", "meta", new Date(comment.created).toLocaleString()));
-    if (comment.uid === user.uid || post.uid === user.uid) {
+    if (comment.uid === user.uid || post.uid === user.uid || canModerateContent()) {
       const remove = mk("button", "lnk", comment.uid === user.uid ? "Delete my comment" : "Delete comment"); remove.onclick = () => deletePortfolioComment(id, comment.id); row.appendChild(remove);
     }
     else row.appendChild(reportBtn("portfolio", id + "_comment_" + comment.id));
@@ -411,7 +531,32 @@ function support(a) {
     [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
     b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
   }
-  a.appendChild(f); a.appendChild(mk("h2", null, "Site updates")); loadHtml(a, "content/updates.html", "No updates yet.", "support");
+  a.appendChild(f);
+}
+function updates(a) {
+  a.appendChild(mk("h2", null, "Site updates"));
+  if (!on) { a.appendChild(mk("p", "note", "Site updates will appear after Firebase is set up.")); return }
+  if (!SITE_UPDATES_LOADED) { a.appendChild(mk("p", "note", "Loading updates…")); return }
+  if (SITE_UPDATES_ERROR) { a.appendChild(mk("p", "note", SITE_UPDATES_ERROR)); return }
+  if (!SITE_UPDATES.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
+  const select = mk("select"); select.setAttribute("aria-label", "Choose an update from history");
+  SITE_UPDATES.forEach(item => {
+    const option = mk("option", null, "v" + item.version + " • " + updateDateTime(item.created) + " • " + item.title);
+    option.value = item.id; select.appendChild(option);
+  });
+  const history = mk("label", "sel"), historyLabel = mk("span", "sel-l", "Update history");
+  history.appendChild(historyLabel); history.appendChild(select); a.appendChild(history);
+  const detail = mk("div");
+  const renderSelected = () => {
+    const item = SITE_UPDATES.find(update => update.id === select.value);
+    detail.textContent = "";
+    if (!item) return;
+    const card = mk("article", "card"); card.appendChild(mk("h3", null, item.title));
+    const revised = item.updated && item.updated !== item.created ? " • Revised " + updateDateTime(item.updated) : "";
+    card.appendChild(mk("div", "meta", "Version v" + item.version + " • Published " + updateDateTime(item.created) + revised + (item.name ? " • " + item.name : "")));
+    const body = mk("div", null, item.body); body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; card.appendChild(body); detail.appendChild(card);
+  };
+  select.value = SITE_UPDATES[0].id; select.onchange = renderSelected; renderSelected(); a.appendChild(detail);
 }
 function donations(a) { a.appendChild(mk("h2", null, "Donations")); loadHtml(a, "content/donations.html", "Thank you for supporting H3 Certified.", "donations") }
 function pageInfo(total, cur) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " programs" + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
@@ -447,7 +592,7 @@ function legal(a, k) {
 }
 const isNew = c => c.added && (Date.now() - new Date(c.added)) < 14 * 864e5;
 const srt = (x, y) => sortBy === "new" ? String(y.added || "").localeCompare(String(x.added || "")) : sortBy === "az" ? x.title.localeCompare(y.title) : 0;
-function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.marginLeft = "12px"; b.onclick = async () => { try { await F.fs.addDoc(F.fs.collection(F.db, "reports"), { uid: user.uid, type, targetId: id, created: Date.now() }); b.textContent = "Reported, thank you"; b.disabled = true } catch (e) { msg = "Couldn’t send report: " + e.message; render() } }; return b }
+function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.marginLeft = "12px"; b.onclick = async () => { try { await F.fs.setDoc(F.fs.doc(F.db, "reports", type + "_" + id), { uid: user.uid, type, targetId: id, created: Date.now() }); b.textContent = "Reported, thank you"; b.disabled = true } catch (e) { msg = "Couldn’t send report (it may already be reported): " + e.message; render() } }; return b }
 const ukey = s => String(s || "").trim().toLowerCase(), uok = s => /^[A-Za-z0-9_]{3,20}$/.test(s);
 async function claimName(name, u) {
   assertContentAllowed(name);
@@ -552,8 +697,11 @@ async function deletePortfolioComment(postId, commentId) {
 }
 async function publish(title, projectId, certificationId, body, instructions, files, onProgress, copiedFrom) {
   if (!title || !body) throw new Error("Add a project title and description.");
-  const certification = certificationId ? courses.find(course => course.id === certificationId && (mine[course.id] || {}).completed) : null;
-  if (certificationId && !certification) throw new Error("Select a certification you have marked complete in your account.");
+  const certification = certificationId ? courses.find(course => {
+    const progress = mine[course.id] || {};
+    return course.id === certificationId && (progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed);
+  }) : null;
+  if (certificationId && !certification) throw new Error("Select a certification saved in your library, in progress, or marked complete.");
   assertContentAllowed(title, body, instructions, user.displayName || "member", files.map(file => file.name), certification && [certification.title, certification.provider]);
   validatePortfolioFiles(files);
   const postRef = F.fs.doc(F.fs.collection(F.db, "portfolio")), uploaded = [], media = [];
@@ -564,7 +712,11 @@ async function publish(title, projectId, certificationId, body, instructions, fi
       uploaded.push(completedRef); media.push({ path, type: file.type });
     }
     const post = { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() };
-    if (certification) post.certification = { id: certification.id, title: certification.title, provider: certification.provider };
+    if (certification) {
+      const progress = mine[certification.id] || {};
+      const status = progress.completed || progress.status === "completed" ? "completed" : progress.status === "progress" ? "in-progress" : "saved";
+      post.certification = { id: certification.id, title: certification.title, provider: certification.provider, status };
+    }
     if (copiedFrom) { post.copiedFrom = copiedFrom.id; post.copiedFromName = copiedFrom.name }
     await F.fs.setDoc(postRef, post);
   } catch (error) {
@@ -575,9 +727,9 @@ async function publish(title, projectId, certificationId, body, instructions, fi
   msg = "Project published."; await loadPosts(true);
   if (PORTFOLIO_PROFILE_ROUTE) await loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
 }
-async function delPost(id, media) {
+async function delPost(id, media, postUid, throwOnError) {
   try {
-    const prefix = "portfolio/" + user.uid + "/" + id + "/";
+    const prefix = "portfolio/" + (postUid || user.uid) + "/" + id + "/";
     const paths = Array.isArray(media) ? media.filter(file => file && typeof file.path === "string" && file.path.startsWith(prefix)).map(file => file.path) : [];
     await Promise.all(paths.map(async path => {
       try { await F.st.deleteObject(F.st.ref(F.storage, path)) }
@@ -587,7 +739,11 @@ async function delPost(id, media) {
     for (const comment of comments.docs) await F.fs.deleteDoc(comment.ref);
     await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts(true);
     if (PORTFOLIO_PROFILE_ROUTE) await loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
-  } catch (error) { msg = "Couldn’t delete portfolio entry: " + error.message; render() }
+    return true;
+  } catch (error) {
+    if (throwOnError) throw error;
+    msg = "Couldn’t delete portfolio entry: " + error.message; render(); return false;
+  }
 }
 function rateForm(p) {
   const own = (PR[p.id] || []).find(r => r.uid === user.uid), w = mk("div", "rev");
@@ -721,6 +877,245 @@ function exportBox(a) {
   const dl = mk("button", "btn alt", "Download .txt"); dl.style.marginLeft = "8px"; dl.onclick = () => { const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); l.download = "certifications.txt"; l.click(); URL.revokeObjectURL(l.href) };
   bx.appendChild(cp); bx.appendChild(dl); bx.appendChild(mk("p", "note", "Completion is self-reported. List only certificates you actually earned, and check each provider for the exact credential name.")); a.appendChild(bx);
 }
+async function loadAdminReports() {
+  if (ADMIN_REPORTS_LOADING || !canModerateContent()) return;
+  ADMIN_REPORTS_LOADING = true; ADMIN_REPORTS_ERROR = "";
+  try {
+    const { collection, query, orderBy, limit, getDocs } = F.fs;
+    const result = await getDocs(query(collection(F.db, "reports"), orderBy("created", "desc"), limit(100)));
+    ADMIN_REPORTS = result.docs.map(item => Object.assign({ id: item.id }, item.data()));
+  } catch (error) {
+    ADMIN_REPORTS_ERROR = "Couldn’t load reports: " + error.message; ADMIN_REPORTS = [];
+  } finally { ADMIN_REPORTS_LOADING = false; render() }
+}
+async function loadAssignedRoles() {
+  if (ADMIN_ROLES_LOADING || ADMIN_ROLE !== "owner") return;
+  ADMIN_ROLES_LOADING = true; ADMIN_ROLES_ERROR = "";
+  try {
+    const { collection, getDocs, doc, getDoc } = F.fs, result = await getDocs(collection(F.db, "siteAdmins"));
+    ADMIN_ASSIGNED_ROLES = await Promise.all(result.docs.map(async item => {
+      const directory = await getDoc(doc(F.db, "userDirectory", item.id));
+      return { uid: item.id, role: item.data().role, email: directory.exists() ? directory.data().email : "" };
+    }));
+  } catch (error) {
+    ADMIN_ROLES_ERROR = "Couldn’t load delegated roles: " + error.message; ADMIN_ASSIGNED_ROLES = [];
+  } finally { ADMIN_ROLES_LOADING = false; render() }
+}
+async function resolveAdminTarget(value) {
+  const target = value.trim();
+  if (target.includes("@")) {
+    const { collection, query, where, getDocs } = F.fs;
+    const result = await getDocs(query(collection(F.db, "userDirectory"), where("email", "==", target.toLowerCase())));
+    if (result.empty) throw new Error("No matching account is registered yet. Ask the user to sign in once, then try again.");
+    if (result.docs.length !== 1) throw new Error("More than one account matches that email. Use the user's Firebase UID instead.");
+    return result.docs[0].id;
+  }
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(target)) throw new Error("Enter an account email or Firebase UID.");
+  return target;
+}
+async function assignAdminRole(target, role) {
+  if (ADMIN_ROLE !== "owner") throw new Error("Only the owner can assign roles.");
+  if (!["admin", "moderator", "editor"].includes(role)) throw new Error("Choose Admin, Moderator, or Editor.");
+  const uid = await resolveAdminTarget(target);
+  if (uid === user.uid) throw new Error("The owner already has full access; choose a different account.");
+  await F.fs.setDoc(F.fs.doc(F.db, "siteAdmins", uid), { role, grantedAt: Date.now(), grantedBy: user.uid });
+  ADMIN_ASSIGNED_ROLES = null; await loadAssignedRoles();
+}
+async function revokeAdminRole(uid) {
+  if (ADMIN_ROLE !== "owner") throw new Error("Only the owner can revoke roles.");
+  await F.fs.deleteDoc(F.fs.doc(F.db, "siteAdmins", uid));
+  ADMIN_ASSIGNED_ROLES = null; await loadAssignedRoles();
+}
+async function setMaintenanceMode(enabled, message) {
+  if (!canManageSite()) throw new Error("Only the owner or an Admin can change maintenance mode.");
+  const settings = { maintenance: !!enabled, maintenanceMessage: message.trim().slice(0, 500), updated: Date.now(), updatedBy: user.uid };
+  await F.fs.setDoc(F.fs.doc(F.db, "siteSettings", "site"), settings, { merge: true });
+  SITE_SETTINGS = settings; SITE_SETTINGS_LOADED = true; SITE_SETTINGS_ERROR = "";
+}
+async function saveSiteUpdate(title, body, banner) {
+  if (!canEditUpdates()) throw new Error("You don’t have permission to publish updates.");
+  assertContentAllowed(title, body, user.displayName || "member");
+  const { collection, doc, addDoc, updateDoc } = F.fs, now = Date.now();
+  if (ADMIN_EDITING_UPDATE) {
+    const ref = doc(F.db, "updates", ADMIN_EDITING_UPDATE.id);
+    await updateDoc(ref, { title, body, banner: !!banner, version: ADMIN_EDITING_UPDATE.version || nextUpdateVersion(), updated: now });
+  } else {
+    await addDoc(collection(F.db, "updates"), { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, banner: !!banner, version: nextUpdateVersion(), created: now, updated: now });
+  }
+  ADMIN_EDITING_UPDATE = null; await loadAnnouncements();
+}
+async function deleteSiteUpdate(id) {
+  await F.fs.deleteDoc(F.fs.doc(F.db, "updates", id));
+  if (ADMIN_EDITING_UPDATE && ADMIN_EDITING_UPDATE.id === id) ADMIN_EDITING_UPDATE = null;
+  await loadAnnouncements();
+}
+async function removeReportedContent(report) {
+  if (!canModerateContent()) throw new Error("You don’t have permission to moderate content.");
+  if (report.type === "review") {
+    await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", report.targetId));
+  } else if (report.type === "portfolio") {
+    const marker = report.targetId.indexOf("_comment_");
+    if (marker >= 0) {
+      const postId = report.targetId.slice(0, marker), commentId = report.targetId.slice(marker + 9);
+      await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", postId, "comments", commentId));
+      if (PORTFOLIO_COMMENTS[postId]) PORTFOLIO_COMMENTS[postId].loaded = false;
+    } else {
+      const { doc, getDoc } = F.fs, postRef = doc(F.db, "portfolio", report.targetId), post = await getDoc(postRef);
+      if (post.exists() && !(await delPost(report.targetId, post.data().media, post.data().uid, true))) return;
+    }
+  }
+  await F.fs.deleteDoc(F.fs.doc(F.db, "reports", report.id));
+  ADMIN_REPORTS = null; await loadAdminReports();
+}
+function maintenancePanel(a) {
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Whole-site maintenance"));
+  const active = !!(SITE_SETTINGS && SITE_SETTINGS.maintenance);
+  box.appendChild(mk("p", "note", active ? "Maintenance mode is active. Regular visitors see the maintenance notice." : "The site is open to visitors."));
+  if (SITE_SETTINGS_ERROR) box.appendChild(mk("p", "note", SITE_SETTINGS_ERROR));
+  const message = mk("textarea"); message.rows = 3; message.maxLength = 500; message.value = SITE_SETTINGS && SITE_SETTINGS.maintenanceMessage || ""; message.placeholder = "Optional message shown while the site is closed"; message.setAttribute("aria-label", "Maintenance message");
+  const save = mk("button", "btn" + (active ? "" : " alt"), active ? "Reopen site" : "Close site for updates"); save.style.marginTop = "8px";
+  save.onclick = async () => {
+    save.disabled = true;
+    try { await setMaintenanceMode(!active, message.value); msg = active ? "The site is open again." : "Maintenance mode is active."; render() }
+    catch (error) { msg = "Couldn’t update site availability: " + error.message; render() }
+  };
+  box.appendChild(message); box.appendChild(save); a.appendChild(box);
+}
+function updatesAdminPanel(a) {
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, ADMIN_EDITING_UPDATE ? "Edit site update" : "Post a site update"));
+  const title = mk("input"); title.maxLength = 120; title.placeholder = "Update title"; title.value = ADMIN_EDITING_UPDATE ? ADMIN_EDITING_UPDATE.title : ""; title.setAttribute("aria-label", "Update title");
+  const body = mk("textarea"); body.rows = 5; body.maxLength = 5000; body.placeholder = "Write an update for visitors"; body.value = ADMIN_EDITING_UPDATE ? ADMIN_EDITING_UPDATE.body : ""; body.setAttribute("aria-label", "Update message");
+  const bannerLabel = mk("label", "item"), banner = mk("input"); banner.type = "checkbox"; banner.checked = ADMIN_EDITING_UPDATE ? !!ADMIN_EDITING_UPDATE.banner : true; bannerLabel.appendChild(banner); bannerLabel.appendChild(mk("span", null, "Show this update in the site-wide banner"));
+  const save = mk("button", "btn", ADMIN_EDITING_UPDATE ? "Save update" : "Publish update"); save.style.marginTop = "8px";
+  save.onclick = async () => {
+    if (!title.value.trim() || !body.value.trim()) { msg = "Enter an update title and message."; render(); return }
+    save.disabled = true;
+    try { await saveSiteUpdate(title.value.trim(), body.value.trim(), banner.checked); msg = "Site update saved."; render() }
+    catch (error) { msg = "Couldn’t save update: " + error.message; render() }
+  };
+  [title, body, bannerLabel, save].forEach(element => { element.style.marginTop = "8px"; box.appendChild(element) });
+  if (ADMIN_EDITING_UPDATE) {
+    const cancel = mk("button", "btn alt", "Cancel edit"); cancel.style.marginTop = "8px"; cancel.onclick = () => { ADMIN_EDITING_UPDATE = null; render() }; box.appendChild(cancel);
+  }
+  a.appendChild(box);
+  const list = mk("section", "box"); list.appendChild(mk("h3", null, "Published updates"));
+  if (!SITE_UPDATES_LOADED) list.appendChild(mk("p", "note", "Loading updates…"));
+  else if (SITE_UPDATES_ERROR) list.appendChild(mk("p", "note", SITE_UPDATES_ERROR));
+  else if (!SITE_UPDATES.length) list.appendChild(mk("p", "note", "No updates have been published."));
+  SITE_UPDATES.forEach(item => {
+    const row = mk("div", "item"), details = mk("span", null, "v" + item.version + " • " + updateDateTime(item.updated || item.created) + " • " + item.title + (item.banner ? " • banner" : "")); details.style.flex = "1"; row.appendChild(details);
+    if (canManageSite() || (ADMIN_ROLE === "editor" && item.uid === user.uid)) {
+      const edit = mk("button", "lnk", "Edit"); edit.onclick = () => { ADMIN_EDITING_UPDATE = item; render() }; row.appendChild(edit);
+      const remove = mk("button", "lnk", "Delete"); remove.onclick = async () => {
+        remove.disabled = true;
+        try { await deleteSiteUpdate(item.id); msg = "Site update deleted."; render() }
+        catch (error) { msg = "Couldn’t delete update: " + error.message; render() }
+      }; row.appendChild(remove);
+    }
+    list.appendChild(row);
+  });
+  a.appendChild(list);
+}
+function adminRolesPanel(a) {
+  if (ADMIN_ASSIGNED_ROLES === null && !ADMIN_ROLES_LOADING) loadAssignedRoles();
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Delegate access"));
+  box.appendChild(mk("p", "note", "Only the owner can assign roles. Enter an account email (the user must sign in once first) or a Firebase UID."));
+  const target = mk("input"); target.placeholder = "Account email or Firebase UID"; target.setAttribute("aria-label", "Account email or Firebase UID");
+  const role = mk("select"); [["admin", "Admin — site controls, updates, and moderation"], ["moderator", "Moderator — remove reported posts and comments"], ["editor", "Editor — publish and manage site updates"]].forEach(([value, label]) => { const option = mk("option", null, label); option.value = value; role.appendChild(option) });
+  const grant = mk("button", "btn", "Assign role"); grant.style.marginTop = "8px"; grant.onclick = async () => {
+    grant.disabled = true;
+    try { await assignAdminRole(target.value, role.value); target.value = ""; msg = "Access role assigned."; render() }
+    catch (error) { msg = "Couldn’t assign role: " + error.message; render() }
+  };
+  [target, role, grant].forEach(element => { element.style.marginTop = "8px"; box.appendChild(element) });
+  if (ADMIN_ROLES_ERROR) box.appendChild(mk("p", "note", ADMIN_ROLES_ERROR));
+  if (ADMIN_ROLES_ERROR) { const retry = mk("button", "btn alt", "Reload delegated roles"); retry.onclick = () => { ADMIN_ASSIGNED_ROLES = null; loadAssignedRoles() }; box.appendChild(retry) }
+  else if (ADMIN_ROLES_LOADING) box.appendChild(mk("p", "note", "Loading delegated roles…"));
+  else if (!ADMIN_ASSIGNED_ROLES || !ADMIN_ASSIGNED_ROLES.length) box.appendChild(mk("p", "note", "No delegated roles assigned."));
+  (ADMIN_ASSIGNED_ROLES || []).forEach(entry => {
+    const row = mk("div", "item"), detail = mk("span", null, (entry.email || entry.uid) + " — " + entry.role); detail.style.flex = "1"; row.appendChild(detail);
+    const revoke = mk("button", "lnk", "Revoke"); revoke.onclick = async () => {
+      revoke.disabled = true;
+      try { await revokeAdminRole(entry.uid); msg = "Access role revoked."; render() }
+      catch (error) { msg = "Couldn’t revoke role: " + error.message; render() }
+    };
+    row.appendChild(revoke); box.appendChild(row);
+  });
+  a.appendChild(box);
+}
+function adminReportsPanel(a) {
+  if (ADMIN_REPORTS === null && !ADMIN_REPORTS_LOADING) loadAdminReports();
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Reports"));
+  if (ADMIN_REPORTS_ERROR) {
+    box.appendChild(mk("p", "note", ADMIN_REPORTS_ERROR));
+    const retry = mk("button", "btn alt", "Reload reports"); retry.onclick = () => { ADMIN_REPORTS = null; loadAdminReports() }; box.appendChild(retry);
+  } else if (ADMIN_REPORTS_LOADING) box.appendChild(mk("p", "note", "Loading reports…"));
+  else if (!ADMIN_REPORTS || !ADMIN_REPORTS.length) box.appendChild(mk("p", "note", "No open reports."));
+  (ADMIN_REPORTS || []).forEach(report => {
+    const row = mk("div", "item"), summary = mk("span", null, report.type + " • " + report.targetId + " • " + new Date(report.created).toLocaleString()); summary.style.flex = "1"; row.appendChild(summary);
+    const removeContent = mk("button", "lnk", "Remove content"); removeContent.onclick = async () => {
+      removeContent.disabled = true;
+      try { await removeReportedContent(report); msg = "Reported content removed."; render() }
+      catch (error) { msg = "Couldn’t remove reported content: " + error.message; render() }
+    };
+    const dismiss = mk("button", "lnk", "Dismiss"); dismiss.onclick = async () => {
+      dismiss.disabled = true;
+      try {
+        await F.fs.deleteDoc(F.fs.doc(F.db, "reports", report.id)); ADMIN_REPORTS = ADMIN_REPORTS.filter(item => item.id !== report.id); render();
+      } catch (error) { msg = "Couldn’t dismiss report: " + error.message; render() }
+    };
+    row.appendChild(removeContent); row.appendChild(dismiss); box.appendChild(row);
+  });
+  a.appendChild(box);
+}
+function adminPortal(a) {
+  a.appendChild(mk("h2", null, "Admin Portal"));
+  if (!user) {
+    a.appendChild(mk("p", "note", "Sign in with an authorized account to open admin tools."));
+    const login = mk("button", "btn", "Sign in"); login.onclick = () => { location.hash = "account" }; a.appendChild(login); return;
+  }
+  if (!ADMIN_ACCESS_LOADED) { a.appendChild(mk("p", "note", "Checking admin access…")); return }
+  if (!ADMIN_ROLE) {
+    if (user.email === ADMIN_EMAIL && !user.emailVerified) {
+      a.appendChild(mk("p", "note", "Verify " + ADMIN_EMAIL + " to enable the owner portal, then refresh your verification status."));
+      const verify = mk("button", "btn", "Send verification email"); verify.onclick = async () => {
+        try { await F.au.sendEmailVerification(user); msg = "Verification email sent."; render() }
+        catch (error) { msg = "Couldn’t send verification email: " + error.message; render() }
+      }; a.appendChild(verify);
+      const refresh = mk("button", "btn alt", "Refresh verification status"); refresh.style.marginLeft = "8px"; refresh.onclick = async () => {
+        try { await F.au.reload(user); await F.au.getIdToken(user, true); ADMIN_ROLE = ""; await loadAdminAccess(user); render() }
+        catch (error) { msg = "Couldn’t refresh verification status: " + error.message; render() }
+      }; a.appendChild(refresh);
+    } else a.appendChild(mk("p", "note", ADMIN_ACCESS_ERROR || "This account does not have admin access."));
+    return;
+  }
+  const labels = { owner: "Owner", admin: "Admin", moderator: "Moderator", editor: "Editor" };
+  a.appendChild(mk("p", "note", "Signed in with " + labels[ADMIN_ROLE] + " access."));
+  if (ADMIN_ACCESS_ERROR) a.appendChild(mk("p", "note", ADMIN_ACCESS_ERROR));
+  if (canManageSite()) maintenancePanel(a);
+  if (canEditUpdates()) updatesAdminPanel(a);
+  if (canModerateContent()) adminReportsPanel(a);
+  if (ADMIN_ROLE === "owner") adminRolesPanel(a);
+}
+function maintenancePage(a) {
+  a.appendChild(mk("h2", null, "Temporarily closed for updates"));
+  a.appendChild(mk("p", "note", SITE_SETTINGS && SITE_SETTINGS.maintenanceMessage || "H3 Certified is temporarily unavailable while updates are being made. Please check back soon."));
+  a.appendChild(mk("p", "note", "Your account and saved information are not affected."));
+}
+function renderSiteNotice() {
+  const notice = $("siteNotice"); if (!notice) return;
+  notice.textContent = "";
+  if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) {
+    notice.hidden = false; notice.appendChild(mk("strong", null, "Site maintenance: "));
+    notice.appendChild(document.createTextNode(SITE_SETTINGS.maintenanceMessage || "The site is temporarily closed for updates.")); return;
+  }
+  const update = SITE_UPDATES.find(item => item.banner);
+  if (!update) { notice.hidden = true; return }
+  notice.hidden = false; notice.appendChild(mk("strong", null, update.title));
+  const body = update.body || "";
+  notice.appendChild(document.createTextNode(" • v" + update.version + " • " + updateDateTime(update.updated || update.created) + " — " + body.slice(0, 220) + (body.length > 220 ? "…" : "")));
+  const link = mk("a", null, "Read updates"); link.href = "#updates"; notice.appendChild(link);
+}
 function dangerBox(a) {
   const bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Delete my account")); bx.appendChild(mk("p", "note", "Permanently deletes your library, progress, photo, resume, reviews, ratings, portfolio entries and username, then your login. Messages you sent through Support can’t be removed from here; contact us to request removal."));
   const ci = mk("input"); ci.placeholder = "Type DELETE to confirm"; ci.setAttribute("aria-label", "Type DELETE to confirm"); const b = mk("button", "btn alt", "Delete my account and data"); b.style.marginTop = "8px";
@@ -764,7 +1159,7 @@ const NAV_GROUPS = [
   { label: "Home", entries: [{ view: "browse", label: "Home" }, { view: "library", label: "Library" }] },
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
   { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] },
-  { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "donations", label: "Donations" }] },
+  { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "updates", label: "Updates" }, { view: "donations", label: "Donations" }] },
   { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships / Externships" }, { view: "projects", label: "Projects" }] }
 ];
 function closeNavMenus() {
@@ -782,7 +1177,7 @@ function render() {
   const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route);
   PORTFOLIO_PROFILE_ROUTE = portfolioRoute ? portfolioRoute[1].toLowerCase() : "";
   view = portfolioRoute ? "portfolio" : route;
-  if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms"].includes(view)) view = "browse";
+  if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms", "admin"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
   NAV_GROUPS.forEach(group => {
@@ -793,6 +1188,7 @@ function render() {
     dropdown.id = "nav-dropdown-" + key; dropdown.hidden = true;
     const entries = group.entries.slice();
     if (group.label === "Account") entries.push(user ? { action: "signout", label: "Sign out" } : { view: "login", label: "Log in / Sign up" });
+    if (group.label === "Account" && hasAdminPortalAccess()) entries.push({ view: "admin", label: "Admin portal" });
     entries.forEach(entry => {
       const item = mk("button", "nav-item" + (entry.view === view ? " on" : ""), entry.label); item.type = "button";
       if (entry.view === view) item.setAttribute("aria-current", "page");
@@ -828,10 +1224,42 @@ function render() {
   });
   $("who").textContent = user ? "Signed in as " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
   const me = $("me"); me.hidden = !user; me.textContent = ""; if (user) { const p = mine.profile || {}; if (typeof p.photo === "string" && p.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your account"; im.src = p.photo; me.appendChild(im) } else me.textContent = (user.displayName || user.email || "?").charAt(0).toUpperCase() }
-  const a = $("app"); a.textContent = ""; ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, internships, support, donations, account, login: account }[view])(a);
+  renderSiteNotice();
+  renderCookieNotice();
+  const a = $("app"); a.textContent = "";
+  if (view === "admin") adminPortal(a);
+  else if (F && SITE_SETTINGS_ERROR && !canManageSite()) { a.appendChild(mk("h2", null, "Site status unavailable")); a.appendChild(mk("p", "note", SITE_SETTINGS_ERROR)); a.appendChild(mk("p", "note", "Reload the site to check availability again.")) }
+  else if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) maintenancePage(a);
+  else ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, internships, support, updates, donations, account, login: account }[view] || browse)(a);
   syncPolicyGate();
 }
 document.addEventListener("click", event => { const n = $("nav"); if (n && !n.contains(event.target)) closeNavMenus() });
-window.addEventListener("hashchange", render); function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t) } catch (e) { } const b = $("themeBtn"); if (b) { b.textContent = t === "blueprint" ? "☀ Light" : "☾ Blueprint"; b.setAttribute("aria-pressed", String(t === "blueprint")) } }
-{ const tb = $("themeBtn"); if (tb) { tb.onclick = () => applyTheme(document.documentElement.dataset.theme === "blueprint" ? "light" : "blueprint"); applyTheme(document.documentElement.dataset.theme === "blueprint" ? "blueprint" : "light") } }
+window.addEventListener("hashchange", render);
+function applyTheme(t, persist) {
+  document.documentElement.dataset.theme = t;
+  if (persist !== false && COOKIE_CONSENT && COOKIE_CONSENT.preferences) {
+    try { localStorage.setItem("theme", t) }
+    catch (error) { msg = "Couldn’t save your theme preference: " + error.message; const status = $("msg"); if (status) status.textContent = msg }
+  }
+  const b = $("themeBtn"); if (b) { b.textContent = t === "blueprint" ? "☀ Light" : "☾ Blueprint"; b.setAttribute("aria-pressed", String(t === "blueprint")) }
+}
+COOKIE_CONSENT = readCookieConsent();
+if (!COOKIE_CONSENT) {
+  try { localStorage.removeItem("theme") }
+  catch (error) { msg = "Couldn’t clear an unconsented theme preference: " + error.message }
+}
+{
+  const tb = $("themeBtn");
+  if (tb) {
+    tb.onclick = () => applyTheme(document.documentElement.dataset.theme === "blueprint" ? "light" : "blueprint");
+    let theme = "light";
+    if (COOKIE_CONSENT && COOKIE_CONSENT.preferences) {
+      try { theme = localStorage.getItem("theme") === "blueprint" ? "blueprint" : "light" }
+      catch (error) { msg = "Couldn’t read your theme preference: " + error.message }
+    }
+    applyTheme(theme, false);
+  }
+  const settings = $("cookieSettings");
+  if (settings) settings.onclick = () => { COOKIE_CUSTOMIZING = true; renderCookieNotice(); const optional = $("cookieNotice").querySelector(".cookie-category input:not(:disabled)"); if (optional) optional.focus() };
+}
 init();

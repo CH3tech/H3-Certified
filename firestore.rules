@@ -13,6 +13,57 @@ service cloud.firestore {
         && !value.matches('(?is).*\\b([0-9][ -]?){13,19}\\b.*')
         && !value.matches('(?is).*\\b[0-9]{1,6}\\s+([a-z0-9.-]+\\s+){0,5}(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|court|ct|parkway|pkwy)\\b.*');
     }
+    function isSiteOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'h3.tech.inc@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function hasSiteRole(role) {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/siteAdmins/$(request.auth.uid))
+        && get(/databases/$(db)/documents/siteAdmins/$(request.auth.uid)).data.role == role;
+    }
+    function isSiteAdmin() {
+      return isSiteOwner() || hasSiteRole('admin');
+    }
+    function isContentModerator() {
+      return isSiteAdmin() || hasSiteRole('moderator');
+    }
+    function canPublishUpdates() {
+      return isSiteAdmin() || hasSiteRole('editor');
+    }
+    function hasPortfolioReport(pid) {
+      return exists(/databases/$(db)/documents/reports/$('portfolio_' + pid))
+        && get(/databases/$(db)/documents/reports/$('portfolio_' + pid)).data.type == 'portfolio'
+        && get(/databases/$(db)/documents/reports/$('portfolio_' + pid)).data.targetId == pid;
+    }
+    function hasCommentReport(pid, cid) {
+      return exists(/databases/$(db)/documents/reports/$('portfolio_' + pid + '_comment_' + cid))
+        && get(/databases/$(db)/documents/reports/$('portfolio_' + pid + '_comment_' + cid)).data.type == 'portfolio'
+        && get(/databases/$(db)/documents/reports/$('portfolio_' + pid + '_comment_' + cid)).data.targetId == pid + '_comment_' + cid;
+    }
+    function hasReviewReport(rid) {
+      return exists(/databases/$(db)/documents/reports/$('review_' + rid))
+        && get(/databases/$(db)/documents/reports/$('review_' + rid)).data.type == 'review'
+        && get(/databases/$(db)/documents/reports/$('review_' + rid)).data.targetId == rid;
+    }
+    function siteOpen() {
+      return !exists(/databases/$(db)/documents/siteSettings/site)
+        || get(/databases/$(db)/documents/siteSettings/site).data.maintenance != true
+        || isSiteAdmin();
+    }
+    function hasCompletedProgram(uid, courseId) {
+      return exists(/databases/$(db)/documents/users/$(uid)/programs/$(courseId))
+        && get(/databases/$(db)/documents/users/$(uid)/programs/$(courseId)).data.completed == true;
+    }
+    function validUpdate(data) {
+      return data.keys().hasOnly(['uid', 'name', 'title', 'body', 'banner', 'version', 'created', 'updated'])
+        && data.uid is string && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.body is string && data.body.size() > 0 && data.body.size() <= 5000
+        && data.banner is bool && data.version is int && data.version >= 1 && data.created is int && data.updated is int
+        && safeText(data.name) && safeText(data.title) && safeText(data.body);
+    }
     function safeProgramData(data) {
       return (!('note' in data) || safeText(data.note))
         && (!('usernameKey' in data) || (data.usernameKey is string && data.usernameKey.matches('^[a-z0-9_]{3,20}$') && safeText(data.usernameKey)))
@@ -51,28 +102,31 @@ service cloud.firestore {
         && (data.media.size() < 5 || validMediaItem(data.media[4], uid, pid)));
     }
     match /users/{uid}/programs/{pid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read: if request.auth != null && request.auth.uid == uid && siteOpen();
+      allow create, update: if request.auth != null && request.auth.uid == uid && siteOpen()
         && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
         && safeProgramData(request.resource.data);
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
     }
     match /reviews/{rid} {
-      allow read: if true;
-      allow create, update: if request.auth != null
+      allow read: if siteOpen();
+      allow create, update: if request.auth != null && siteOpen()
         && request.resource.data.keys().hasOnly(['courseId', 'uid', 'rating', 'comment', 'name', 'updated'])
-        && request.resource.data.uid == request.auth.uid
         && request.resource.data.courseId is string && safeText(request.resource.data.courseId)
+        && hasCompletedProgram(request.auth.uid, request.resource.data.courseId)
+        && request.resource.data.uid == request.auth.uid
         && rid == request.resource.data.courseId + "_" + request.auth.uid
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000 && safeText(request.resource.data.comment)
         && request.resource.data.name is string && request.resource.data.name.size() <= 60 && safeText(request.resource.data.name)
         && request.resource.data.updated is int;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && siteOpen()
+        && ((resource.data.uid == request.auth.uid && hasCompletedProgram(request.auth.uid, resource.data.courseId))
+          || isSiteAdmin() || (hasSiteRole('moderator') && hasReviewReport(rid)));
     }
     match /support/{sid} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow create: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'type', 'text', 'created'])
         && request.resource.data.type in ['Beta feedback', 'Question', 'Comment', 'Report a broken link', 'Suggest a course']
         && request.resource.data.text is string && request.resource.data.text.size() > 0
@@ -82,25 +136,26 @@ service cloud.firestore {
     }
     match /usernames/{name} {
       allow read: if true;
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow create: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid'])
         && name.matches('^[a-z0-9_]{3,20}$') && safeText(name);
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && siteOpen() && resource.data.uid == request.auth.uid;
     }
     match /projectRatings/{rid} {
-      allow read: if true;
-      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow read: if siteOpen();
+      allow create, update: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'projectId', 'usefulness', 'difficulty', 'updated'])
         && request.resource.data.projectId is string && safeText(request.resource.data.projectId)
         && rid == request.resource.data.projectId + "_" + request.auth.uid
         && request.resource.data.usefulness is int && request.resource.data.usefulness >= 1 && request.resource.data.usefulness <= 5
         && request.resource.data.difficulty is int && request.resource.data.difficulty >= 1 && request.resource.data.difficulty <= 5
         && request.resource.data.updated is int;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && siteOpen()
+        && (resource.data.uid == request.auth.uid || isSiteAdmin());
     }
     match /portfolio/{pid} {
-      allow read: if request.auth != null;
-      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow read: if request.auth != null && (siteOpen() || isContentModerator());
+      allow create, update: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media', 'copiedFrom', 'copiedFromName', 'certification'])
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
@@ -113,16 +168,18 @@ service cloud.firestore {
         && (!('copiedFrom' in request.resource.data) || (request.resource.data.copiedFrom is string && request.resource.data.copiedFrom.size() <= 128))
         && (!('copiedFromName' in request.resource.data) || (request.resource.data.copiedFromName is string && request.resource.data.copiedFromName.size() <= 60 && safeText(request.resource.data.copiedFromName)))
         && (!('certification' in request.resource.data) || (request.resource.data.certification is map
-          && request.resource.data.certification.keys().hasOnly(['id', 'title', 'provider'])
+          && request.resource.data.certification.keys().hasOnly(['id', 'title', 'provider', 'status'])
           && request.resource.data.certification.id is string && request.resource.data.certification.id.size() <= 64
           && request.resource.data.certification.title is string && request.resource.data.certification.title.size() > 0 && request.resource.data.certification.title.size() <= 160
           && request.resource.data.certification.provider is string && request.resource.data.certification.provider.size() > 0 && request.resource.data.certification.provider.size() <= 100
+          && (!('status' in request.resource.data.certification) || request.resource.data.certification.status in ['saved', 'in-progress', 'completed'])
           && safeText(request.resource.data.certification.id) && safeText(request.resource.data.certification.title) && safeText(request.resource.data.certification.provider)))
         && validPortfolioMedia(request.resource.data, request.auth.uid, pid);
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && (siteOpen() || isContentModerator())
+        && (resource.data.uid == request.auth.uid || isSiteAdmin() || (hasSiteRole('moderator') && hasPortfolioReport(pid)));
       match /comments/{cid} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null
+        allow read: if request.auth != null && (siteOpen() || isContentModerator());
+        allow create: if request.auth != null && siteOpen()
           && exists(/databases/$(db)/documents/portfolio/$(pid))
           && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'created'])
           && request.resource.data.uid == request.auth.uid
@@ -131,28 +188,76 @@ service cloud.firestore {
           && request.resource.data.created is int
           && safeText(request.resource.data.name) && safeText(request.resource.data.text);
         allow update: if false;
-        allow delete: if request.auth != null
+        allow delete: if request.auth != null && (siteOpen() || isContentModerator())
           && (resource.data.uid == request.auth.uid
+            || isSiteAdmin()
             || (exists(/databases/$(db)/documents/portfolio/$(pid))
-              && get(/databases/$(db)/documents/portfolio/$(pid)).data.uid == request.auth.uid));
+              && get(/databases/$(db)/documents/portfolio/$(pid)).data.uid == request.auth.uid)
+            || (hasSiteRole('moderator') && (hasCommentReport(pid, cid) || hasPortfolioReport(pid))));
       }
     }
     match /users/{uid}/files/{fid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read: if request.auth != null && request.auth.uid == uid && siteOpen();
+      allow create, update: if request.auth != null && request.auth.uid == uid && siteOpen()
         && request.resource.data.keys().hasOnly(['data', 'name', 'size', 'updated'])
         && (!('name' in request.resource.data) || request.resource.data.name == null || safeText(request.resource.data.name))
         && (!('data' in request.resource.data) || request.resource.data.data == null || request.resource.data.data is string)
         && (!('size' in request.resource.data) || request.resource.data.size == null || request.resource.data.size is int)
         && (!('updated' in request.resource.data) || request.resource.data.updated is int);
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
     }
     match /reports/{id} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+      allow create: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'type', 'targetId', 'created'])
         && request.resource.data.type in ['review', 'portfolio']
         && request.resource.data.type is string && request.resource.data.targetId is string
+        && id == request.resource.data.type + "_" + request.resource.data.targetId
         && safeText(request.resource.data.targetId) && request.resource.data.created is int;
+      allow read, delete: if request.auth != null && isContentModerator();
+    }
+    match /siteAdmins/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isSiteOwner());
+      allow create, update: if isSiteOwner() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['role', 'grantedAt', 'grantedBy'])
+        && request.resource.data.role in ['admin', 'moderator', 'editor']
+        && request.resource.data.grantedAt is int
+        && request.resource.data.grantedBy == request.auth.uid;
+      allow delete: if isSiteOwner() && request.auth.uid != uid;
+    }
+    match /userDirectory/{uid} {
+      allow read: if isSiteOwner();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'updated'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.updated is int;
+      allow delete: if isSiteOwner() || (request.auth != null && request.auth.uid == uid);
+    }
+    match /siteSettings/{id} {
+      allow read: if true;
+      allow create, update: if isSiteAdmin() && id == 'site'
+        && request.resource.data.keys().hasOnly(['maintenance', 'maintenanceMessage', 'updated', 'updatedBy'])
+        && request.resource.data.maintenance is bool
+        && request.resource.data.maintenanceMessage is string
+        && request.resource.data.maintenanceMessage.size() <= 500
+        && safeText(request.resource.data.maintenanceMessage)
+        && request.resource.data.updated is int
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isSiteOwner() && id == 'site';
+    }
+    match /updates/{id} {
+      allow read: if true;
+      allow create: if request.auth != null && canPublishUpdates()
+        && request.resource.data.uid == request.auth.uid
+        && validUpdate(request.resource.data);
+      allow update: if request.auth != null && canPublishUpdates()
+        && validUpdate(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.created == resource.data.created
+        && (!('version' in resource.data) || request.resource.data.version == resource.data.version)
+        && (isSiteAdmin() || (hasSiteRole('editor') && resource.data.uid == request.auth.uid));
+      allow delete: if request.auth != null
+        && (isSiteAdmin() || (hasSiteRole('editor') && resource.data.uid == request.auth.uid));
     }
   }
 }
