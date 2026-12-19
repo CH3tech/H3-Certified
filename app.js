@@ -21,6 +21,7 @@ const POLICY_DOCS = [
 ];
 let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKIE_CUSTOMIZING = false;
 let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
+let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false;
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -564,24 +565,25 @@ function updates(a) {
   if (on && SITE_UPDATES_ERROR) a.appendChild(mk("p", "note", SITE_UPDATES_ERROR));
   const historyItems = publicUpdateHistory();
   if (!historyItems.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
-  const select = mk("select"); select.setAttribute("aria-label", "Choose an update from history");
-  historyItems.forEach(item => {
-    const option = mk("option", null, updateVersionLabel(item) + " • " + updateDateTime(item.created) + " • " + item.title);
-    option.value = item.id; select.appendChild(option);
-  });
-  const history = mk("label", "sel"), historyLabel = mk("span", "sel-l", "Update history");
-  history.appendChild(historyLabel); history.appendChild(select); a.appendChild(history);
-  const detail = mk("div");
-  const renderSelected = () => {
-    const item = historyItems.find(update => update.id === select.value);
-    detail.textContent = "";
-    if (!item) return;
+  const pageSize = 10, pageCount = Math.ceil(historyItems.length / pageSize);
+  UPDATE_HISTORY_PAGE = Math.min(UPDATE_HISTORY_PAGE, pageCount);
+  const start = (UPDATE_HISTORY_PAGE - 1) * pageSize, pageItems = historyItems.slice(start, start + pageSize);
+  const history = mk("details", "box update-history"); history.open = UPDATE_HISTORY_OPEN;
+  history.addEventListener("toggle", () => { UPDATE_HISTORY_OPEN = history.open });
+  history.appendChild(mk("summary", null, "Update history — showing " + (start + 1) + "–" + (start + pageItems.length) + " of " + historyItems.length));
+  pageItems.forEach(item => {
     const card = mk("article", "card"); card.appendChild(mk("h3", null, item.title));
     const revised = item.updated && item.updated !== item.created ? " • Revised " + updateDateTime(item.updated) : "";
     card.appendChild(mk("div", "meta", updateVersionLabel(item) + " • Published " + updateDateTime(item.created) + revised + (item.name ? " • " + item.name : "")));
-    const body = mk("div", null, item.body); body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; card.appendChild(body); detail.appendChild(card);
-  };
-  select.value = historyItems[0].id; select.onchange = renderSelected; renderSelected(); a.appendChild(detail);
+    const body = mk("div", null, item.body); body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; card.appendChild(body); history.appendChild(card);
+  });
+  if (pageCount > 1) {
+    const controls = mk("div", "pager"), previous = mk("button", "btn alt", "Previous 10"), page = mk("span", "note", "Page " + UPDATE_HISTORY_PAGE + " of " + pageCount), next = mk("button", "btn alt", "Next 10");
+    previous.disabled = UPDATE_HISTORY_PAGE === 1; previous.onclick = () => { UPDATE_HISTORY_PAGE--; render() };
+    next.disabled = UPDATE_HISTORY_PAGE === pageCount; next.onclick = () => { UPDATE_HISTORY_PAGE++; render() };
+    controls.appendChild(previous); controls.appendChild(page); controls.appendChild(next); history.appendChild(controls);
+  }
+  a.appendChild(history);
 }
 function donations(a) { a.appendChild(mk("h2", null, "Donations")); loadHtml(a, "content/donations.html", "Thank you for supporting H3 Certified.", "donations") }
 function pageInfo(total, cur) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " programs" + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
