@@ -99,9 +99,9 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
     match /portfolio/{pid} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media', 'copiedFrom', 'copiedFromName'])
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 5000
@@ -110,8 +110,26 @@ service cloud.firestore {
         && request.resource.data.projectId is string && safeText(request.resource.data.projectId)
         && request.resource.data.created is int
         && (!('instructions' in request.resource.data) || (request.resource.data.instructions is string && request.resource.data.instructions.size() <= 9000 && safeText(request.resource.data.instructions)))
+        && (!('copiedFrom' in request.resource.data) || (request.resource.data.copiedFrom is string && request.resource.data.copiedFrom.size() <= 128))
+        && (!('copiedFromName' in request.resource.data) || (request.resource.data.copiedFromName is string && request.resource.data.copiedFromName.size() <= 60 && safeText(request.resource.data.copiedFromName)))
         && validPortfolioMedia(request.resource.data, request.auth.uid, pid);
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      match /comments/{cid} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && exists(/databases/$(db)/documents/portfolio/$(pid))
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'created'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+          && request.resource.data.created is int
+          && safeText(request.resource.data.name) && safeText(request.resource.data.text);
+        allow update: if false;
+        allow delete: if request.auth != null
+          && (resource.data.uid == request.auth.uid
+            || (exists(/databases/$(db)/documents/portfolio/$(pid))
+              && get(/databases/$(db)/documents/portfolio/$(pid)).data.uid == request.auth.uid));
+      }
     }
     match /users/{uid}/files/{fid} {
       allow read: if request.auth != null && request.auth.uid == uid;

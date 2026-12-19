@@ -6,7 +6,7 @@ const $ = i => document.getElementById(i);
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
-const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
+const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
@@ -208,22 +208,59 @@ function projectsView(a) {
   });
 }
 function portfolio(a) {
-  if (F && !POSTSLOADED) { POSTSLOADED = true; loadPosts() }
-  a.appendChild(mk("h2", null, "Portfolio"));
-  a.appendChild(mk("p", "note", "Share a project with a title, description, photos or videos, and optional build instructions. Portfolio posts and uploaded media are public, so only share content you have permission to publish."));
+  portfolioForm = null;
+  if (!user) {
+    a.appendChild(mk("h2", null, "Portfolio"));
+    a.appendChild(mk("p", "note", on ? "Sign in to browse portfolio uploads, view live portfolio pages, comment, or publish your own work." : "Portfolio features turn on once accounts are set up."));
+    const signIn = mk("button", "btn", "Sign in"); signIn.onclick = () => { location.hash = "account" }; a.appendChild(signIn); return;
+  }
+  const username = mine.profile && mine.profile.usernameKey;
+  const profileState = PORTFOLIO_PROFILE_ROUTE ? PORTFOLIO_PROFILE_STATE : null;
+  if (F && PORTFOLIO_PROFILE_ROUTE && (!profileState || profileState.key !== PORTFOLIO_PROFILE_ROUTE)) loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
+  else if (F && !PORTFOLIO_PROFILE_ROUTE && !POSTSLOADED) { POSTSLOADED = true; loadPosts() }
+  a.appendChild(mk("h2", null, PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
+  if (PORTFOLIO_PROFILE_ROUTE) {
+    const back = mk("button", "lnk", "Back to all portfolios"); back.onclick = () => { location.hash = "portfolio" }; a.appendChild(back);
+    if (username && username === PORTFOLIO_PROFILE_ROUTE) {
+      const link = window.location.href.split("#")[0] + "#portfolio/" + username;
+      const share = mk("div", "box"); share.appendChild(mk("p", "note", "Your live portfolio page is available to signed-in members."));
+      const pageLink = mk("a", null, link); pageLink.href = link; pageLink.style.overflowWrap = "anywhere"; share.appendChild(pageLink);
+      const copyLink = mk("button", "btn alt", "Copy page link"); copyLink.style.marginTop = "8px"; copyLink.onclick = async () => {
+        try { await navigator.clipboard.writeText(link); copyLink.textContent = "Link copied" }
+        catch (error) { msg = "Couldn’t copy the link. Select and copy the address above."; render() }
+      };
+      share.appendChild(copyLink); a.appendChild(share);
+    }
+    if (profileState && profileState.loading) { a.appendChild(mk("p", "note", "Loading portfolio…")); return }
+    if (!profileState) { a.appendChild(mk("p", "note", "Loading portfolio…")); return }
+    if (profileState && profileState.error) { a.appendChild(mk("p", "note", profileState.error)); return }
+    if (profileState && !profileState.uid) { a.appendChild(mk("p", "note", "No account was found for that username.")); return }
+  } else {
+    a.appendChild(mk("p", "note", "Browse member uploads and share your own work. Portfolio pages and comments are available to signed-in members."));
+    if (username) {
+      const ownPage = mk("button", "btn alt", "View my live portfolio"); ownPage.onclick = () => { location.hash = "portfolio/" + username }; a.appendChild(ownPage);
+    }
+  }
+  a.appendChild(mk("p", "note", "Share projects with a title, description, photos or videos, and optional build instructions. Only upload content you have permission to publish."));
   const f = mk("div", "box");
-  if (!user) f.appendChild(mk("p", "note", on ? "Sign in to publish your own entry." : "Publishing turns on once accounts are set up."));
-  else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
+  const isOwnPage = profileState && profileState.uid === user.uid;
+  if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
+    f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
+  } else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
   else {
     f.appendChild(mk("h3", null, "Share a project"));
-    const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.setAttribute("aria-label", "Title");
+    const draft = portfolioDraft || {};
+    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media is not copied; add your own files. The published post will credit the source."));
+    const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
     const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
-    const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.setAttribute("aria-label", "Project description");
-    const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.setAttribute("aria-label", "Optional project instructions");
+    ps.value = draft.projectId || "";
+    const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
+    const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
     const files = mk("input"); files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos or videos");
     const limits = mk("p", "note", "Add up to 5 photos or videos. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
     const status = mk("p", "note"); status.setAttribute("role", "status");
     const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, ta, ins, files];
+    portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
     [ti, ps, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
     b.onclick = async () => {
       const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
@@ -235,7 +272,8 @@ function portfolio(a) {
       try {
         await publish(ti.value.trim(), ps.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
           status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
-        });
+        }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
+        portfolioDraft = null;
       } catch (error) {
         status.textContent = "Could not publish project: " + error.message;
       } finally {
@@ -243,10 +281,12 @@ function portfolio(a) {
       }
     };
   }
-  a.appendChild(f); if (!POSTS.length) a.appendChild(mk("p", "note", on ? "No entries yet. Be the first." : ""));
-  POSTS.forEach(p => {
+  a.appendChild(f);
+  const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
+  if (!posts.length) a.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio uploads yet." : "No entries yet. Be the first."));
+  posts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
-    d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "")));
+    d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
     if (typeof p.instructions === "string" && p.instructions.trim()) {
       d.appendChild(mk("h4", null, "How to build it")); const list = mk("ol");
@@ -254,9 +294,47 @@ function portfolio(a) {
       if (list.childElementCount) d.appendChild(list);
     }
     renderPortfolioMedia(d, p);
+    const copy = mk("button", "btn alt", "Copy project details"); copy.style.marginTop = "8px"; copy.onclick = () => copyPortfolioDetails(p); d.appendChild(copy);
+    d.appendChild(portfolioCommentPanel(p));
     if (user && p.uid === user.uid) { const x = mk("button", "lnk", "Delete my entry"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media); d.appendChild(x) } else if (user) d.appendChild(reportBtn("portfolio", p.id));
     a.appendChild(d)
   });
+}
+function copyPortfolioDetails(post) {
+  portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
+  if (location.hash !== "#portfolio") { location.hash = "portfolio"; return }
+  render();
+  if (portfolioForm && portfolioForm.title) portfolioForm.title.focus();
+}
+function portfolioCommentPanel(post) {
+  const panel = mk("div", "rev"), id = post.id, state = PORTFOLIO_COMMENTS[id] || { loaded: false, loading: false, comments: [] }, isOpen = !!PORTFOLIO_COMMENT_OPEN[id];
+  const toggle = mk("button", "lnk", isOpen ? "Hide comments" : "Comments"); toggle.setAttribute("aria-expanded", String(isOpen)); toggle.onclick = () => {
+    PORTFOLIO_COMMENT_OPEN[id] = !isOpen;
+    if (!isOpen && !state.loaded && !state.loading) loadPortfolioComments(id);
+    else render();
+  };
+  panel.appendChild(toggle);
+  if (!isOpen) return panel;
+  if (state.loading) { panel.appendChild(mk("p", "note", "Loading comments…")); return panel }
+  if (state.error) panel.appendChild(mk("p", "note", state.error));
+  const comments = state.comments || [];
+  if (!comments.length && !state.loading && !state.error) panel.appendChild(mk("p", "note", "No comments yet."));
+  comments.forEach(comment => {
+    const row = mk("div", "r"); row.appendChild(mk("b", null, comment.name || "Member"));
+    const text = mk("div", null, comment.text); text.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; row.appendChild(text);
+    row.appendChild(mk("div", "meta", new Date(comment.created).toLocaleString()));
+    if (comment.uid === user.uid || post.uid === user.uid) {
+      const remove = mk("button", "lnk", comment.uid === user.uid ? "Delete my comment" : "Delete comment"); remove.onclick = () => deletePortfolioComment(id, comment.id); row.appendChild(remove);
+    }
+    else row.appendChild(reportBtn("portfolio", id + "_comment_" + comment.id));
+    panel.appendChild(row);
+  });
+  const input = mk("textarea"); input.maxLength = 1000; input.rows = 3; input.placeholder = "Write a comment…"; input.setAttribute("aria-label", "Portfolio comment"); panel.appendChild(input);
+  const send = mk("button", "btn", "Post comment"); send.style.marginTop = "8px"; send.onclick = () => {
+    const text = input.value.trim(); if (!text) { input.focus(); return }
+    send.disabled = true; postPortfolioComment(id, text);
+  };
+  panel.appendChild(send); return panel;
 }
 function renderPortfolioMedia(card, post) {
   if (!F || !Array.isArray(post.media)) return;
@@ -384,8 +462,60 @@ function uploadPortfolioFile(ref, file, onProgress, index) {
     task.on("state_changed", snapshot => onProgress(index, snapshot.bytesTransferred / snapshot.totalBytes), reject, () => resolve(task.snapshot.ref));
   });
 }
-async function loadPosts() { try { const { getDocs, collection, query, orderBy, limit } = F.fs; const s = await getDocs(query(collection(F.db, "portfolio"), orderBy("created", "desc"), limit(20))); POSTS = []; s.forEach(d => POSTS.push(Object.assign({ id: d.id }, d.data()))); render() } catch (e) { msg = "Couldn’t load portfolio: " + e.message; render() } }
-async function publish(title, projectId, body, instructions, files, onProgress) {
+async function loadPosts() { try { const { getDocs, collection, query, orderBy, limit } = F.fs; const s = await getDocs(query(collection(F.db, "portfolio"), orderBy("created", "desc"), limit(50))); POSTS = []; s.forEach(d => POSTS.push(Object.assign({ id: d.id }, d.data()))); render() } catch (e) { msg = "Couldn’t load portfolio: " + e.message; render() } }
+async function loadPortfolioProfile(username) {
+  if (!user || !F) return;
+  const state = { key: username, loading: true, uid: null, name: username, posts: [], error: "" };
+  PORTFOLIO_PROFILE_STATE = state; render();
+  try {
+    const { doc, getDoc, collection, query, where, getDocs } = F.fs;
+    const usernameDoc = await getDoc(doc(F.db, "usernames", username));
+    if (!usernameDoc.exists()) { state.loading = false; render(); return }
+    state.uid = usernameDoc.data().uid;
+    const results = await getDocs(query(collection(F.db, "portfolio"), where("uid", "==", state.uid)));
+    state.posts = results.docs.map(item => Object.assign({ id: item.id }, item.data())).sort((left, right) => right.created - left.created);
+    state.name = state.posts.length ? state.posts[0].name : username;
+    state.loading = false;
+  } catch (error) {
+    state.loading = false; state.error = "Couldn’t load this portfolio: " + error.message;
+  }
+  if (PORTFOLIO_PROFILE_ROUTE === username) render();
+}
+async function loadPortfolioComments(postId, force) {
+  if (!user || !F) return;
+  const state = PORTFOLIO_COMMENTS[postId] || (PORTFOLIO_COMMENTS[postId] = { loaded: false, loading: false, comments: [] });
+  if (state.loading || (state.loaded && !force)) return;
+  state.loading = true; state.error = ""; render();
+  try {
+    const { collection, query, orderBy, limit, getDocs } = F.fs;
+    const results = await getDocs(query(collection(F.db, "portfolio", postId, "comments"), orderBy("created", "desc"), limit(50)));
+    state.comments = results.docs.map(item => Object.assign({ id: item.id }, item.data())).reverse();
+    state.loaded = true;
+  } catch (error) {
+    state.error = "Couldn’t load comments: " + error.message;
+  } finally {
+    state.loading = false; render();
+  }
+}
+async function postPortfolioComment(postId, text) {
+  try {
+    const name = (user.displayName || user.email.split("@")[0]).slice(0, 60);
+    assertContentAllowed(name, text);
+    const comments = F.fs.collection(F.db, "portfolio", postId, "comments"), ref = F.fs.doc(comments);
+    await F.fs.setDoc(ref, { uid: user.uid, name, text, created: Date.now() });
+    msg = "Comment posted."; await loadPortfolioComments(postId, true);
+  } catch (error) {
+    const state = PORTFOLIO_COMMENTS[postId] || (PORTFOLIO_COMMENTS[postId] = { loaded: true, loading: false, comments: [] });
+    state.error = "Couldn’t post comment: " + error.message; msg = state.error; render();
+  }
+}
+async function deletePortfolioComment(postId, commentId) {
+  try {
+    await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", postId, "comments", commentId));
+    msg = "Comment deleted."; await loadPortfolioComments(postId, true);
+  } catch (error) { msg = "Couldn’t delete comment: " + error.message; render() }
+}
+async function publish(title, projectId, body, instructions, files, onProgress, copiedFrom) {
   if (!title || !body) throw new Error("Add a project title and description.");
   assertContentAllowed(title, body, instructions, user.displayName || "member", files.map(file => file.name));
   validatePortfolioFiles(files);
@@ -396,13 +526,16 @@ async function publish(title, projectId, body, instructions, files, onProgress) 
       const ref = F.st.ref(F.storage, path), completedRef = await uploadPortfolioFile(ref, file, onProgress, i);
       uploaded.push(completedRef); media.push({ path, type: file.type });
     }
-    await F.fs.setDoc(postRef, { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() });
+    const post = { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() };
+    if (copiedFrom) { post.copiedFrom = copiedFrom.id; post.copiedFromName = copiedFrom.name }
+    await F.fs.setDoc(postRef, post);
   } catch (error) {
     const cleanup = await Promise.allSettled(uploaded.map(ref => F.st.deleteObject(ref))), failedCleanup = cleanup.find(result => result.status === "rejected");
     if (failedCleanup) throw new Error(error.message + " Some uploaded files could not be removed: " + failedCleanup.reason.message);
     throw error;
   }
   msg = "Project published."; await loadPosts();
+  if (PORTFOLIO_PROFILE_ROUTE) await loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
 }
 async function delPost(id, media) {
   try {
@@ -412,7 +545,10 @@ async function delPost(id, media) {
       try { await F.st.deleteObject(F.st.ref(F.storage, path)) }
       catch (error) { if (error.code !== "storage/object-not-found") throw error }
     }));
+    const comments = await F.fs.getDocs(F.fs.collection(F.db, "portfolio", id, "comments"));
+    for (const comment of comments.docs) await F.fs.deleteDoc(comment.ref);
     await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts();
+    if (PORTFOLIO_PROFILE_ROUTE) await loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
   } catch (error) { msg = "Couldn’t delete portfolio entry: " + error.message; render() }
 }
 function rateForm(p) {
@@ -605,7 +741,10 @@ function visitNavRoute(target) {
   if (location.hash === hash) render(); else location.hash = hash;
 }
 function render() {
-  view = location.hash.slice(1) || "browse"; if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms"].includes(view)) view = "browse";
+  const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route);
+  PORTFOLIO_PROFILE_ROUTE = portfolioRoute ? portfolioRoute[1].toLowerCase() : "";
+  view = portfolioRoute ? "portfolio" : route;
+  if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
   NAV_GROUPS.forEach(group => {
