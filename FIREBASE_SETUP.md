@@ -16,6 +16,7 @@ Notes
 - The Firebase web config is not a secret. The Firestore and Storage rules protect account data and enforce admin permissions; hiding the portal link is not the security boundary.
 - Maintenance mode gates the regular app UI, most user-facing Firestore writes, and portfolio-media reads. Static files such as HTML and JavaScript may still be reachable by direct URL.
 - Members must mark a program as completed in their library before they can post, edit, or delete their review. Everyone can still view program reviews and ratings.
+- Curated, visitor-facing code release notes are stored in `release-notes.json` and appear alongside admin-posted updates. Add a new versioned entry there when shipping a user-visible code change; leave admin-only changes out.
 - Portfolio posts, comments, and uploaded media are visible only to signed-in members. Only publish content you have permission to share; details copied into a new post retain a visible source credit, while media is never copied.
 - User-entered text is checked by a best-effort filter for common profanity, explicit or threatening language, and common contact/ID patterns. It is not complete moderation: it can miss variants and context, and it does not inspect photo/video or resume file contents. Sign-in email and password are handled by Firebase Authentication and are not screened.
 - Reviews are public and show the reviewer's display name (or the part of their email before the @). Portfolio comments are visible to signed-in members and show the commenter's display name.

@@ -20,6 +20,7 @@ const POLICY_DOCS = [
   { id: "terms", title: "Terms and Conditions", path: "content/terms.html" }
 ];
 let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKIE_CUSTOMIZING = false;
+let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -143,6 +144,7 @@ async function init() {
   try { courses = (await (await fetch("courses.json")).json()).filter(c => !c.hidden) } catch (e) { msg = "Couldn’t load courses.json. Open the site through Live Server or GitHub Pages."; }
   try { PRJ = await (await fetch("projects.json")).json() } catch (e) { }
   try { JOBS = await (await fetch("jobs.json")).json() } catch (e) { }
+  await loadReleaseNotes();
   render();
   if (!on) return;
   const [a, au, fs, st] = await Promise.all(["app", "auth", "firestore", "storage"].map(m => import(B + "firebase-" + m + ".js")));
@@ -206,6 +208,28 @@ async function loadAnnouncements() {
   } catch (error) { SITE_UPDATES_ERROR = "Couldn’t load site updates: " + error.message }
   SITE_UPDATES_LOADED = true;
 }
+async function loadReleaseNotes() {
+  try {
+    const response = await fetch("release-notes.json");
+    if (!response.ok) throw new Error("Couldn’t load release-notes.json.");
+    const notes = await response.json();
+    if (!Array.isArray(notes) || notes.some(item => !item || typeof item.version !== "string" || typeof item.title !== "string" || typeof item.body !== "string" || !Number.isFinite(Date.parse(item.publishedAt)))) {
+      throw new Error("release-notes.json contains an invalid entry.");
+    }
+    RELEASE_NOTES = notes.map(item => {
+      const published = Date.parse(item.publishedAt);
+      return { id: "release-" + item.version, kind: "release", version: item.version, title: item.title, body: item.body, created: published, updated: published, name: "H3 Certified" };
+    });
+    RELEASE_NOTES_ERROR = "";
+  } catch (error) {
+    RELEASE_NOTES_ERROR = "Couldn’t load public release notes: " + error.message;
+  }
+  RELEASE_NOTES_LOADED = true;
+}
+function publicUpdateHistory() {
+  return SITE_UPDATES.concat(RELEASE_NOTES).sort((left, right) => right.created - left.created);
+}
+function updateVersionLabel(item) { return item.kind === "release" ? "Release v" + item.version : "Update v" + item.version }
 function nextUpdateVersion() { return SITE_UPDATES.reduce((highest, item) => Math.max(highest, Number.isInteger(item.version) ? item.version : 0), 0) + 1 }
 function updateDateTime(timestamp) { return timestamp ? new Date(timestamp).toLocaleString() : "Date unavailable" }
 async function loadMine() { if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) return; try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
@@ -535,28 +559,29 @@ function support(a) {
 }
 function updates(a) {
   a.appendChild(mk("h2", null, "Site updates"));
-  if (!on) { a.appendChild(mk("p", "note", "Site updates will appear after Firebase is set up.")); return }
-  if (!SITE_UPDATES_LOADED) { a.appendChild(mk("p", "note", "Loading updates…")); return }
-  if (SITE_UPDATES_ERROR) { a.appendChild(mk("p", "note", SITE_UPDATES_ERROR)); return }
-  if (!SITE_UPDATES.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
+  if (!RELEASE_NOTES_LOADED || (on && !SITE_UPDATES_LOADED)) { a.appendChild(mk("p", "note", "Loading updates…")); return }
+  if (RELEASE_NOTES_ERROR) a.appendChild(mk("p", "note", RELEASE_NOTES_ERROR));
+  if (on && SITE_UPDATES_ERROR) a.appendChild(mk("p", "note", SITE_UPDATES_ERROR));
+  const historyItems = publicUpdateHistory();
+  if (!historyItems.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
   const select = mk("select"); select.setAttribute("aria-label", "Choose an update from history");
-  SITE_UPDATES.forEach(item => {
-    const option = mk("option", null, "v" + item.version + " • " + updateDateTime(item.created) + " • " + item.title);
+  historyItems.forEach(item => {
+    const option = mk("option", null, updateVersionLabel(item) + " • " + updateDateTime(item.created) + " • " + item.title);
     option.value = item.id; select.appendChild(option);
   });
   const history = mk("label", "sel"), historyLabel = mk("span", "sel-l", "Update history");
   history.appendChild(historyLabel); history.appendChild(select); a.appendChild(history);
   const detail = mk("div");
   const renderSelected = () => {
-    const item = SITE_UPDATES.find(update => update.id === select.value);
+    const item = historyItems.find(update => update.id === select.value);
     detail.textContent = "";
     if (!item) return;
     const card = mk("article", "card"); card.appendChild(mk("h3", null, item.title));
     const revised = item.updated && item.updated !== item.created ? " • Revised " + updateDateTime(item.updated) : "";
-    card.appendChild(mk("div", "meta", "Version v" + item.version + " • Published " + updateDateTime(item.created) + revised + (item.name ? " • " + item.name : "")));
+    card.appendChild(mk("div", "meta", updateVersionLabel(item) + " • Published " + updateDateTime(item.created) + revised + (item.name ? " • " + item.name : "")));
     const body = mk("div", null, item.body); body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; card.appendChild(body); detail.appendChild(card);
   };
-  select.value = SITE_UPDATES[0].id; select.onchange = renderSelected; renderSelected(); a.appendChild(detail);
+  select.value = historyItems[0].id; select.onchange = renderSelected; renderSelected(); a.appendChild(detail);
 }
 function donations(a) { a.appendChild(mk("h2", null, "Donations")); loadHtml(a, "content/donations.html", "Thank you for supporting H3 Certified.", "donations") }
 function pageInfo(total, cur) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " programs" + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
