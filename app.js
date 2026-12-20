@@ -1185,9 +1185,9 @@ function account(a) {
 const NAV_GROUPS = [
   { label: "Home", entries: [{ view: "browse", label: "Home" }, { view: "library", label: "Library" }] },
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
-  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] },
   { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "updates", label: "Updates" }, { view: "donations", label: "Donations" }] },
-  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships / Externships" }, { view: "projects", label: "Projects" }] }
+  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships / Externships" }, { view: "projects", label: "Projects" }] },
+  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] }
 ];
 function closeNavMenus() {
   const n = $("nav"); if (!n) return;
