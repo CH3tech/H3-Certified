@@ -12,6 +12,7 @@ const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
 const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, ADMIN_ROLE = "", ADMIN_ACCESS_LOADED = false, ADMIN_ACCESS_ERROR = "", ADMIN_ROLES_ERROR = "", ADMIN_REPORTS_ERROR = "", ADMIN_ROLES_LOADING = false, ADMIN_REPORTS_LOADING = false, SITE_SETTINGS = null, SITE_SETTINGS_LOADED = false, SITE_SETTINGS_ERROR = "", SITE_UPDATES = [], SITE_UPDATES_LOADED = false, SITE_UPDATES_ERROR = "", ADMIN_ASSIGNED_ROLES = null, ADMIN_REPORTS = null, ADMIN_EDITING_UPDATE = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
 let PORTFOLIO_LIKES = {};
 const PORTFOLIO_OBJECT_URLS = new Set();
+let PORTFOLIO_INSTRUCTIONS_OPEN = {};
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
@@ -547,11 +548,7 @@ function portfolio(a) {
       d.appendChild(mk("div", "meta", "Certification (" + state + ", self-reported): " + p.certification.title + (p.certification.provider ? " — " + p.certification.provider : "")));
     }
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
-    if (typeof p.instructions === "string" && p.instructions.trim()) {
-      d.appendChild(mk("h4", null, "How to build it")); const list = mk("ol");
-      p.instructions.split(/\r?\n/).slice(0, 30).forEach(step => { if (step.trim()) list.appendChild(mk("li", null, step)) });
-      if (list.childElementCount) d.appendChild(list);
-    }
+    renderPortfolioInstructions(d, p);
     renderPortfolioMedia(d, p);
     const copy = mk("button", "btn alt", "Copy project details"); copy.style.marginTop = "8px"; copy.onclick = () => copyPortfolioDetails(p); d.appendChild(copy);
     const likes = portfolioLikePanel(p); d.appendChild(likes); loadPortfolioLikes(p);
@@ -575,6 +572,28 @@ function portfolio(a) {
     }
   }
   a.appendChild(feed);
+}
+function renderPortfolioInstructions(card, post) {
+  if (typeof post.instructions !== "string" || !post.instructions.trim()) return;
+  const section = mk("details", "portfolio-instructions");
+  section.open = PORTFOLIO_INSTRUCTIONS_OPEN[post.id] === true;
+  section.appendChild(mk("summary", null, "Build instructions"));
+  let list = null;
+  const populate = () => {
+    if (list) return;
+    list = mk("ol");
+    post.instructions.split(/\r?\n/).slice(0, 30).forEach(step => {
+      if (step.trim()) list.appendChild(mk("li", null, step));
+    });
+    if (list.childElementCount) section.appendChild(list);
+  };
+  if (section.open) populate();
+  section.addEventListener("toggle", () => {
+    PORTFOLIO_INSTRUCTIONS_OPEN[post.id] = section.open;
+    if (section.open) populate();
+    else if (list) { list.remove(); list = null }
+  });
+  card.appendChild(section);
 }
 function copyPortfolioDetails(post) {
   portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
