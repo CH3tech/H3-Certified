@@ -12,7 +12,7 @@
   "resumeLine": "Completed Agentic AI Explained (NVIDIA DLI)",
   "linkStatus": "course-confirmed; link seen on a third-party site only",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c02",
@@ -27,7 +27,7 @@
   "resumeLine": "Completed Getting Started With Digital Twin (Scene Assembly) (NVIDIA)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c03",
@@ -56,7 +56,7 @@
   "resumeLine": "Completed AI for All: From Basics to GenAI Practice (NVIDIA Academy)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c05",
@@ -72,7 +72,7 @@
   "linkStatus": "hidden: course title could not be confirmed on NVIDIA's site",
   "added": "2026-11-24",
   "hidden": true,
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c06",
@@ -87,7 +87,7 @@
   "resumeLine": "Completed A Beginner's Guide to Autonomous Robots (NVIDIA DLI)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c07",
@@ -102,7 +102,7 @@
   "resumeLine": "Completed MATLAB Onramp (MathWorks)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c08",
@@ -117,7 +117,7 @@
   "resumeLine": "Completed Python Essentials 1 (Cisco Networking Academy)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c09",
@@ -132,7 +132,7 @@
   "resumeLine": "Completed Microsoft Office Specialist: Excel Associate (Microsoft)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c10",
@@ -147,7 +147,7 @@
   "resumeLine": "Completed CSWA – Certified SOLIDWORKS Associate (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c11",
@@ -162,7 +162,7 @@
   "resumeLine": "Completed CSWP – Certified SOLIDWORKS Professional (Dassault Systèmes / SOLIDWORKS)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c12",
@@ -177,7 +177,7 @@
   "resumeLine": "Completed Financial Markets (Yale) (Yale / Coursera)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c13",
@@ -192,7 +192,7 @@
   "resumeLine": "Completed CS50 (Harvard) (Harvard)",
   "linkStatus": "unverified",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c14",
@@ -207,7 +207,7 @@
   "resumeLine": "Completed Fundamentals of Digital Marketing (Google)",
   "linkStatus": "confirmed",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c15",
@@ -222,7 +222,7 @@
   "resumeLine": "Completed IBM SkillsBuild (IBM)",
   "linkStatus": "unverified",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c16",
@@ -237,7 +237,7 @@
   "resumeLine": "Completed Cisco Networking Academy (Cisco)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c17",
@@ -252,7 +252,7 @@
   "resumeLine": "Completed HubSpot Academy (HubSpot)",
   "linkStatus": "unverified",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c18",
@@ -267,7 +267,7 @@
   "resumeLine": "Completed freeCodeCamp (freeCodeCamp)",
   "linkStatus": "unverified",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c19",
@@ -325,7 +325,7 @@
   "resumeLine": "Completed SONiC Essentials by NVIDIA (NVIDIA Academy)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c23",
@@ -340,7 +340,7 @@
   "resumeLine": "Completed Optimize your campaign with Meta Advantage+ (Meta Blueprint)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c24",
@@ -355,7 +355,7 @@
   "resumeLine": "Completed Introduction to Generative AI (Google Cloud Skills Boost)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c25",
@@ -370,7 +370,7 @@
   "resumeLine": "Completed Deloitte Australia – Cyber Job Simulation (Forage / Deloitte)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c26",
@@ -385,7 +385,7 @@
   "resumeLine": "Completed Getting Started with Data (IBM SkillsBuild)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c27",
@@ -400,7 +400,7 @@
   "resumeLine": "Completed Introduction to generative AI and agents (Microsoft Learn)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c28",
@@ -415,7 +415,7 @@
   "resumeLine": "Completed Introduction to Generative AI: Art of the Possible (AWS Skill Builder)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c29",
@@ -430,7 +430,7 @@
   "resumeLine": "Completed Generative AI Basics (Salesforce Trailhead)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c30",
@@ -445,7 +445,7 @@
   "resumeLine": "Completed Artificial Intelligence (free AI course) (Simplilearn SkillUp)",
   "linkStatus": "unverified",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c31",
@@ -460,7 +460,7 @@
   "resumeLine": "Completed J.P. Morgan – Investment Banking Job Simulation (Forage / J.P. Morgan)",
   "linkStatus": "found-in-search",
   "added": "2026-11-24",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c32",
@@ -475,7 +475,7 @@
   "resumeLine": "Completed Microsoft Azure Fundamentals (AZ-900) learning paths (Microsoft Learn)",
   "linkStatus": "found-in-search",
   "added": "2026-11-30",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c33",
@@ -490,7 +490,7 @@
   "resumeLine": "Completed AWS Cloud Practitioner Essentials (AWS Skill Builder)",
   "linkStatus": "unverified",
   "added": "2026-11-30",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c34",
@@ -505,7 +505,7 @@
   "resumeLine": "Completed Cybersecurity Essentials (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed (Cisco course list)",
   "added": "2026-11-30",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c35",
@@ -520,7 +520,7 @@
   "resumeLine": "Completed Networking Basics (Cisco Networking Academy (Skills for All))",
   "linkStatus": "confirmed",
   "added": "2026-11-30",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c36",
@@ -535,7 +535,7 @@
   "resumeLine": "Completed Hugging Face LLM Course (Hugging Face)",
   "linkStatus": "found-in-search",
   "added": "2026-12-02",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c37",
@@ -564,7 +564,7 @@
   "resumeLine": "Completed MongoDB Skill Badges (MongoDB University)",
   "linkStatus": "found-in-search",
   "added": "2026-12-02",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c39",
@@ -579,7 +579,7 @@
   "resumeLine": "Completed CodeSignal Learn (CodeSignal)",
   "linkStatus": "found-in-search",
   "added": "2026-12-02",
-  "lastChecked": "2026-12-14"
+  "lastChecked": "2026-12-21"
  },
  {
   "id": "c40",
