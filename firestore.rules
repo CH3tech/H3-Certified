@@ -82,7 +82,7 @@ service cloud.firestore {
         && (!('projectDoneAt' in data) || data.projectDoneAt == null || data.projectDoneAt is int)
         && (!('photo' in data) || data.photo == null || data.photo is string)
         && (!('policyConsent' in data) || data.policyConsent is map)
-        && (!('language' in data) || data.language in ['en', 'es', 'zh-CN', 'fr', 'de']);
+        && (!('language' in data) || data.language in ['en', 'es', 'zh-CN', 'fr', 'de', 'ko']);
     }
     function validMediaItem(item, uid, pid) {
       return item is map

@@ -8,16 +8,19 @@ const B = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = i => document.getElementById(i);
 let UI_LANGUAGE = "en";
 const ORIGINAL_TEXT_NODES = new WeakMap(), ORIGINAL_ATTRIBUTES = new WeakMap();
+let LOCALIZATION_OBSERVER = null;
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
 function localizeDocument() {
-  document.documentElement.lang = UI_LANGUAGE;
+  if (document.documentElement.lang !== UI_LANGUAGE) document.documentElement.lang = UI_LANGUAGE;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
     if (!ORIGINAL_TEXT_NODES.has(node)) ORIGINAL_TEXT_NODES.set(node, node.nodeValue);
     const original = ORIGINAL_TEXT_NODES.get(node), leading = original.match(/^\s*/)[0], trailing = original.match(/\s*$/)[0];
+    if (!original.trim()) continue;
     const text = original.slice(leading.length, original.length - trailing.length);
-    node.nodeValue = leading + translate(text, UI_LANGUAGE) + trailing;
+    const localized = leading + translate(text, UI_LANGUAGE) + trailing;
+    if (node.nodeValue !== localized) node.nodeValue = localized;
   }
   document.querySelectorAll("[placeholder], [aria-label], [title]").forEach(element => {
     let originals = ORIGINAL_ATTRIBUTES.get(element);
@@ -25,9 +28,14 @@ function localizeDocument() {
     ["placeholder", "aria-label", "title"].forEach(name => {
       if (!element.hasAttribute(name)) return;
       if (!Object.prototype.hasOwnProperty.call(originals, name)) originals[name] = element.getAttribute(name);
-      element.setAttribute(name, translate(originals[name], UI_LANGUAGE));
+      const localized = translate(originals[name], UI_LANGUAGE);
+      if (element.getAttribute(name) !== localized) element.setAttribute(name, localized);
     });
   });
+  if (!LOCALIZATION_OBSERVER) {
+    LOCALIZATION_OBSERVER = new MutationObserver(() => localizeDocument());
+    LOCALIZATION_OBSERVER.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
+  }
 }
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
@@ -1774,7 +1782,7 @@ function languagePreferenceBox(a) {
   select.onchange = () => saveLanguagePreference(select.value);
   label.appendChild(labelText); label.appendChild(select); box.appendChild(label);
   box.appendChild(mk("p", "note", "Choose your preferred interface language. Your choice is saved to your account."));
-  box.appendChild(mk("p", "note", "Five languages are available now. Navigation and core account controls are translated first; other languages and page translations will follow."));
+  box.appendChild(mk("p", "note", "Most interface and informational text is translated; legal documents, course and job descriptions, site updates, and member content remain in their original language."));
   a.appendChild(box);
 }
 async function saveLanguagePreference(language) {
