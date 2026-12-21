@@ -26,6 +26,9 @@ Follow `FIREBASE_SETUP.md`. Until then the site runs with these features switche
 Edit `courses.json` (copy an existing entry). Rules: `link` must start with `https://` and go to the official provider page; set `"paid": true` for anything that costs money; free means the learning (and ideally the certificate) costs nothing. Commit and push; the site updates in about a minute.
 Students can suggest courses through **Issues > New issue > Suggest a course**. Review each suggestion, test the link, then add it yourself.
 
+## Project tutorials
+Project suggestions are in `projects.json`. Add a `resources` array to link relevant YouTube videos to each project; each resource needs a title, channel, and canonical `https://www.youtube.com/watch?v=VIDEO_ID` URL. The Projects page displays video links in a separate resource section.
+
 ## Content security policy
 `index.html` enforces a Content Security Policy that limits scripts to this site and the Firebase, Google sign-in/reCAPTCHA, and version-pinned Three.js, PDF.js, and Mammoth sources the app uses. Inline script elements and HTML event-handler attributes are disallowed; inline styles remain allowed for the current interface. Resume matching reads PDF/DOCX text in the browser; it does not send resume contents to jsDelivr or an AI service. GitHub Pages does not provide configurable response headers, so this policy is delivered as a meta tag. Meta policies cannot use Report-Only mode or enforce `frame-ancestors`; those require a host or CDN that can set HTTP headers.
 

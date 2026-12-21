@@ -15,5 +15,10 @@ for (const p of P) {
   if (!p.id || !p.title || !Array.isArray(p.requires) || !p.requires.length) errs.push(`project ${p.id || "?"}: needs id, title and requires`);
   if (pids.has(p.id)) errs.push("duplicate project id " + p.id); pids.add(p.id);
   for (const r of p.requires || []) if (!ids.has(r)) errs.push(`project ${p.id}: requires unknown course ${r}`);
+  if (p.resources !== undefined && !Array.isArray(p.resources)) errs.push(`project ${p.id}: resources must be an array`);
+  for (const resource of Array.isArray(p.resources) ? p.resources : []) {
+    if (!resource || typeof resource.title !== "string" || !resource.title || typeof resource.channel !== "string" || !resource.channel) errs.push(`project ${p.id}: each resource needs a title and channel`);
+    if (!resource || !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(resource.url || "")) errs.push(`project ${p.id}: resource URL must be a canonical YouTube watch link`);
+  }
 }
 console.log(errs.length ? errs.join("\n") : `OK: ${C.length} courses, ${P.length} projects`); process.exit(errs.length ? 1 : 0);

@@ -38,6 +38,7 @@ function localizeDocument() {
   }
 }
 const ok = u => typeof u === "string" && u.startsWith("https://");
+const isYouTubeVideo = u => typeof u === "string" && /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(u);
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
 const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
 const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, ADMIN_ROLE = "", ADMIN_ACCESS_LOADED = false, ADMIN_ACCESS_ERROR = "", ADMIN_ROLES_ERROR = "", ADMIN_REPORTS_ERROR = "", ADMIN_ROLES_LOADING = false, ADMIN_REPORTS_LOADING = false, SITE_SETTINGS = null, SITE_SETTINGS_LOADED = false, SITE_SETTINGS_ERROR = "", SITE_UPDATES = [], SITE_UPDATES_LOADED = false, SITE_UPDATES_ERROR = "", ADMIN_ASSIGNED_ROLES = null, ADMIN_REPORTS = null, ADMIN_EDITING_UPDATE = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
@@ -437,7 +438,8 @@ function projectsView(a) {
     const resumePrereqs = project.requires.filter(id => resumeCourseIds.has(id));
     const completedPrereqs = project.requires.filter(id => completedIds.has(id));
     const requiredCourses = project.requires.map(id => courses.find(course => course.id === id)).filter(Boolean);
-    const text = [project.title, project.summary, ...requiredCourses.flatMap(course => [course.title, course.provider, course.category])].join(" ").toLowerCase();
+    const resourceTerms = Array.isArray(project.resources) ? project.resources.flatMap(resource => resource ? [resource.title, resource.channel].filter(value => typeof value === "string") : []) : [];
+    const text = [project.title, project.summary, ...requiredCourses.flatMap(course => [course.title, course.provider, course.category]), ...resourceTerms].join(" ").toLowerCase();
     return (!searchTerm || text.includes(searchTerm))
       && (PROJECT_SUGGESTION_FILTER === "all" || (PROJECT_SUGGESTION_FILTER === "resume" ? resumePrereqs.length > 0 : completedPrereqs.length > 0));
   });
@@ -461,6 +463,16 @@ function projectsView(a) {
     if (resumePrereqs.length) d.appendChild(mk("div", "resume-match-topics", "Resume-matched programs: " + resumePrereqs.map(c => c.title).join(", ")));
     if (completedPrereqs.length) d.appendChild(mk("div", "meta", "Completed programs: " + completedPrereqs.map(c => c.title).join(", ")));
     need.forEach(c => d.appendChild(mk("div", "meta", ((mine[c.id] || {}).completed ? "✓ " : "○ ") + c.title + (c.paid ? " (paid)" : ""))));
+    const resources = (Array.isArray(p.resources) ? p.resources : []).filter(resource => resource && resource.title && resource.channel && isYouTubeVideo(resource.url));
+    if (resources.length) {
+      const section = mk("section", "project-resources"); section.setAttribute("aria-label", "Video resources"); section.appendChild(mk("h4", null, "Video resources"));
+      resources.forEach(resource => {
+        const row = mk("p", "meta"), link = mk("a", null, resource.title);
+        link.href = resource.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        row.appendChild(link); row.appendChild(document.createTextNode(" • " + resource.channel)); section.appendChild(row);
+      });
+      d.appendChild(section);
+    }
     const R = PR[p.id] || [], avg = k => (R.reduce((s, r) => s + r[k], 0) / R.length).toFixed(1);
     d.appendChild(mk("div", "meta", R.length ? "Usefulness " + avg("usefulness") + "/5 • Difficulty " + avg("difficulty") + "/5 (" + R.length + " ratings)" : "No ratings yet"));
     const tg = mk("button", "lnk", open["p" + p.id] ? "Hide rating" : "Rate this project"); tg.style.cssText = "display:block;margin-top:6px"; tg.onclick = () => { open["p" + p.id] = !open["p" + p.id]; render() }; d.appendChild(tg);
