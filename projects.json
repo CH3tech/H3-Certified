@@ -418,5 +418,46 @@
   "level": 3,
   "base": "p1-l2",
   "auto": true
+ },
+ {
+  "id": "p2-l3",
+  "title": "AI assistant prototype (Level 3)",
+  "summary": "Harder version. Prototype a chatbot that answers questions about a topic you choose. Then extend it using AI for All: From Basics to GenAI Practice, and document your design choices.",
+  "requires": [
+   "c24",
+   "c27",
+   "c21",
+   "c01",
+   "c04"
+  ],
+  "level": 3,
+  "base": "p2-l2",
+  "auto": true
+ },
+ {
+  "id": "p3-l3",
+  "title": "Website for a student club (Level 3)",
+  "summary": "Harder version. Build and promote a simple site for a club or event. Then extend it using CS50 (Harvard), and document your design choices.",
+  "requires": [
+   "c18",
+   "c14",
+   "c08",
+   "c13"
+  ],
+  "level": 3,
+  "base": "p3-l2",
+  "auto": true
+ },
+ {
+  "id": "auto-c12-l2",
+  "title": "Business mini-project: Financial Markets (Yale) (Level 2)",
+  "summary": "Harder version. Write a one-page analysis of a real company or deal using what you learned in Financial Markets (Yale). Then extend it using J.P. Morgan – Investment Banking Job Simulation, and document your design choices.",
+  "requires": [
+   "c12",
+   "c31"
+  ],
+  "level": 2,
+  "base": "auto-c12",
+  "auto": true
  }
 ]
