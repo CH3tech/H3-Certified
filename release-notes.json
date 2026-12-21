@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.10.0",
+    "publishedAt": "2026-12-21T20:02:38+09:00",
+    "title": "Likes and comments in the Portfolio feed",
+    "body": "Signed-in members can like portfolio posts and join the conversation directly in the live feed."
+  },
+  {
     "version": "1.9.0",
     "publishedAt": "2026-12-21T19:30:07+09:00",
     "title": "Dedicated portfolio post composer",

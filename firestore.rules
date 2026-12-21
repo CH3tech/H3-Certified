@@ -212,6 +212,24 @@ service cloud.firestore {
               && get(/databases/$(db)/documents/portfolio/$(pid)).data.uid == request.auth.uid)
             || (hasSiteRole('moderator') && (hasCommentReport(pid, cid) || hasPortfolioReport(pid))));
       }
+      match /likes/{likeUid} {
+        allow read: if request.auth != null
+          && exists(/databases/$(db)/documents/portfolio/$(pid))
+          && (siteOpen() || isContentModerator());
+        allow create: if request.auth != null && siteOpen()
+          && request.auth.uid == likeUid
+          && exists(/databases/$(db)/documents/portfolio/$(pid))
+          && request.resource.data.keys().hasOnly(['uid', 'created'])
+          && request.resource.data.uid == likeUid
+          && request.resource.data.created is int;
+        allow update: if false;
+        allow delete: if request.auth != null && (siteOpen() || isContentModerator())
+          && (request.auth.uid == likeUid
+            || (exists(/databases/$(db)/documents/portfolio/$(pid))
+              && (get(/databases/$(db)/documents/portfolio/$(pid)).data.uid == request.auth.uid
+                || isSiteAdmin()
+                || (hasSiteRole('moderator') && hasPortfolioReport(pid)))));
+      }
     }
     match /users/{uid}/files/{fid} {
       allow read: if request.auth != null && request.auth.uid == uid && siteOpen();

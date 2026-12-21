@@ -9,6 +9,7 @@ const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
 const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
 const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, ADMIN_ROLE = "", ADMIN_ACCESS_LOADED = false, ADMIN_ACCESS_ERROR = "", ADMIN_ROLES_ERROR = "", ADMIN_REPORTS_ERROR = "", ADMIN_ROLES_LOADING = false, ADMIN_REPORTS_LOADING = false, SITE_SETTINGS = null, SITE_SETTINGS_LOADED = false, SITE_SETTINGS_ERROR = "", SITE_UPDATES = [], SITE_UPDATES_LOADED = false, SITE_UPDATES_ERROR = "", ADMIN_ASSIGNED_ROLES = null, ADMIN_REPORTS = null, ADMIN_EDITING_UPDATE = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
+let PORTFOLIO_LIKES = {};
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
@@ -161,7 +162,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -535,6 +536,7 @@ function portfolio(a) {
     }
     renderPortfolioMedia(d, p);
     const copy = mk("button", "btn alt", "Copy project details"); copy.style.marginTop = "8px"; copy.onclick = () => copyPortfolioDetails(p); d.appendChild(copy);
+    const likes = portfolioLikePanel(p); d.appendChild(likes); loadPortfolioLikes(p);
     d.appendChild(portfolioCommentPanel(p));
     if (user && (p.uid === user.uid || canManageSite())) {
       const x = mk("button", "lnk", p.uid === user.uid ? "Delete my entry" : "Delete post"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media, p.uid); d.appendChild(x);
@@ -585,6 +587,75 @@ function portfolioCommentPanel(post) {
     send.disabled = true; postPortfolioComment(id, text);
   };
   panel.appendChild(send); return panel;
+}
+function portfolioLikeState(postId) {
+  return PORTFOLIO_LIKES[postId] || (PORTFOLIO_LIKES[postId] = { loaded: false, loading: false, saving: false, count: 0, liked: false, error: "", panels: new Set() });
+}
+function portfolioLikePanel(post) {
+  const state = portfolioLikeState(post.id), panel = mk("div", "portfolio-actions");
+  state.post = post; state.panels.add(panel); drawPortfolioLikePanel(post, panel, state);
+  return panel;
+}
+function drawPortfolioLikePanel(post, panel, state) {
+  panel.textContent = "";
+  const button = mk("button", "lnk portfolio-like", state.liked ? "♥ Liked" : "♡ Like");
+  button.type = "button"; button.disabled = !state.loaded || state.loading || state.saving;
+  button.setAttribute("aria-label", state.liked ? "Unlike project" : "Like project");
+  button.setAttribute("aria-pressed", String(state.liked)); button.onclick = () => togglePortfolioLike(post);
+  panel.appendChild(button);
+  panel.appendChild(mk("span", "meta", state.loaded ? state.count + (state.count === 1 ? " like" : " likes") : "Loading likes…"));
+  if (state.error) {
+    panel.appendChild(mk("p", "note", state.error));
+    const retry = mk("button", "lnk", "Retry"); retry.type = "button"; retry.onclick = () => loadPortfolioLikes(post, true); panel.appendChild(retry);
+  }
+}
+function refreshPortfolioLikePanels(postId) {
+  const state = portfolioLikeState(postId);
+  state.panels.forEach(panel => {
+    if (!panel.isConnected) { state.panels.delete(panel); return }
+    drawPortfolioLikePanel(state.post, panel, state);
+  });
+}
+async function loadPortfolioLikes(post, force) {
+  if (!user || !F) return;
+  const state = portfolioLikeState(post.id);
+  if (state.loading || (state.loaded && !force)) return;
+  state.post = post; state.loading = true; state.error = ""; refreshPortfolioLikePanels(post.id);
+  try {
+    const likes = F.fs.collection(F.db, "portfolio", post.id, "likes");
+    const [count, ownLike] = await Promise.all([
+      F.fs.getCountFromServer(likes),
+      F.fs.getDoc(F.fs.doc(likes, user.uid))
+    ]);
+    state.count = count.data().count; state.liked = ownLike.exists(); state.loaded = true;
+  } catch (error) {
+    state.error = "Couldn’t load likes: " + error.message;
+  } finally {
+    state.loading = false; refreshPortfolioLikePanels(post.id);
+  }
+}
+async function togglePortfolioLike(post) {
+  if (!user || !F) return;
+  const state = portfolioLikeState(post.id);
+  if (!state.loaded || state.loading || state.saving) return;
+  const desired = !state.liked, uid = user.uid; state.saving = true; state.error = "";
+  refreshPortfolioLikePanels(post.id);
+  try {
+    const like = F.fs.doc(F.db, "portfolio", post.id, "likes", uid);
+    const result = await F.fs.runTransaction(F.db, async transaction => {
+      const current = await transaction.get(like), changed = current.exists() !== desired;
+      if (changed && desired) transaction.set(like, { uid, created: Date.now() });
+      else if (changed) transaction.delete(like);
+      return { liked: desired, changed };
+    });
+    state.liked = result.liked;
+    if (result.changed) state.count = Math.max(0, state.count + (desired ? 1 : -1));
+  } catch (error) {
+    state.error = "Couldn’t update like: " + error.message;
+  } finally {
+    state.saving = false; refreshPortfolioLikePanels(post.id);
+  }
+  if (!state.error) await loadPortfolioLikes(post, true);
 }
 function renderPortfolioMedia(card, post) {
   if (!F || !Array.isArray(post.media)) return;
@@ -947,6 +1018,8 @@ async function delPost(id, media, postUid, throwOnError) {
     }));
     const comments = await F.fs.getDocs(F.fs.collection(F.db, "portfolio", id, "comments"));
     for (const comment of comments.docs) await F.fs.deleteDoc(comment.ref);
+    const likes = await F.fs.getDocs(F.fs.collection(F.db, "portfolio", id, "likes"));
+    for (const like of likes.docs) await F.fs.deleteDoc(like.ref);
     await F.fs.deleteDoc(F.fs.doc(F.db, "portfolio", id)); await loadPosts(true);
     if (PORTFOLIO_PROFILE_ROUTE) await loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
     return true;
