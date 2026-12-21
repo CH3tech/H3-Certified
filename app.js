@@ -433,28 +433,28 @@ function projectsView(a) {
   pager(a, matchingProjects.length, PROJECTS_PAGE, page => { PROJECTS_PAGE = page; render(); window.scrollTo({ top: 0 }) }, "projects");
 }
 function portfolio(a) {
-  portfolioForm = null;
+  if (PORTFOLIO_CREATE_MODE) {
+    a.appendChild(mk("h2", null, "Post creation is unreleased"));
+    const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" };
+    a.appendChild(back);
+    a.appendChild(mk("p", "note", "Creating posts is currently an unreleased feature. You can view the example post in the live Portfolio feed."));
+    return;
+  }
   if (!user) {
-    a.appendChild(mk("h2", null, PORTFOLIO_CREATE_MODE ? "Create a post" : "Portfolio"));
-    if (PORTFOLIO_CREATE_MODE) {
-      const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" }; a.appendChild(back);
-    } else {
-      const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button"; createPost.onclick = () => { location.hash = "portfolio-create" }; a.appendChild(createPost);
-    }
-    a.appendChild(mk("p", "note", on ? "Sign in to browse portfolio uploads, view live portfolio pages, comment, or publish your own work." : "Portfolio features turn on once accounts are set up."));
+    a.appendChild(mk("h2", null, "Portfolio"));
+    a.appendChild(portfolioExampleCard());
+    a.appendChild(mk("p", "note", on ? "Sign in to browse member posts, view live portfolio pages, like posts, and comment. Post creation is unreleased." : "Portfolio features turn on once accounts are set up."));
     const signIn = mk("button", "btn", "Sign in"); signIn.onclick = () => { location.hash = "account" }; a.appendChild(signIn); return;
   }
   const username = mine.profile && mine.profile.usernameKey;
   const profileState = PORTFOLIO_PROFILE_ROUTE ? PORTFOLIO_PROFILE_STATE : null;
   if (F && PORTFOLIO_PROFILE_ROUTE && (!profileState || profileState.key !== PORTFOLIO_PROFILE_ROUTE)) loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
   else if (F && !PORTFOLIO_PROFILE_ROUTE && !POSTSLOADED) { POSTSLOADED = true; loadPosts(false) }
-  const isOwnPage = profileState && profileState.uid === user.uid, heading = mk("div", "portfolio-heading");
-  heading.appendChild(mk("h2", null, PORTFOLIO_CREATE_MODE ? "Create a post" : PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
-  if (PORTFOLIO_CREATE_MODE) {
-    const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" };
-    heading.appendChild(back);
-  } else if (!PORTFOLIO_PROFILE_ROUTE) {
-    const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button"; createPost.onclick = () => { location.hash = "portfolio-create" };
+  const heading = mk("div", "portfolio-heading");
+  heading.appendChild(mk("h2", null, PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
+  if (!PORTFOLIO_PROFILE_ROUTE) {
+    const createPost = mk("button", "btn alt", "Create a post (unreleased)"); createPost.type = "button"; createPost.disabled = true;
+    createPost.title = "Post creation is currently unreleased.";
     heading.appendChild(createPost);
   }
   a.appendChild(heading);
@@ -474,62 +474,11 @@ function portfolio(a) {
     if (!profileState) { a.appendChild(mk("p", "note", "Loading portfolio…")); return }
     if (profileState && profileState.error) { a.appendChild(mk("p", "note", profileState.error)); return }
     if (profileState && !profileState.uid) { a.appendChild(mk("p", "note", "No account was found for that username.")); return }
-  } else if (!PORTFOLIO_CREATE_MODE) {
-    a.appendChild(mk("p", "note", "Browse project uploads from all members. Use Create a post to share your own work. Portfolio pages and comments are available to signed-in members."));
+  } else {
+    a.appendChild(mk("p", "note", "Browse Portfolio posts, like them, and comment. Post creation is currently an unreleased feature."));
     if (username) {
       const ownPage = mk("button", "btn alt", "View my live portfolio"); ownPage.onclick = () => { location.hash = "portfolio/" + username }; a.appendChild(ownPage);
     }
-  }
-  if (PORTFOLIO_CREATE_MODE) {
-    a.appendChild(mk("p", "note", "Share a project with a title and description. Photo, video, and file uploads are an unreleased feature and are not available yet."));
-    const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
-    if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
-      f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
-    } else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
-    else {
-      f.appendChild(mk("h3", null, "Share a project"));
-      const draft = portfolioDraft || {};
-      if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied. The published post will credit the source."));
-      const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
-      const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
-      ps.value = draft.projectId || "";
-      const certificationSelect = mk("select"); certificationSelect.setAttribute("aria-label", "Certification used (optional)"); certificationSelect.style.cssText = ps.style.cssText;
-      const noCertification = mk("option", null, "Certification used (optional) — none"); noCertification.value = ""; certificationSelect.appendChild(noCertification);
-      const availableCertifications = courses.filter(course => {
-        const progress = mine[course.id] || {};
-        return progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed;
-      });
-      availableCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
-      certificationSelect.value = draft.certificationId || "";
-      const certificationNote = availableCertifications.length
-        ? mk("p", "note", "Choose a certification saved in your library, in progress, or marked complete. This is self-reported.")
-        : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
-      const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
-      const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
-      const uploadNotice = mk("p", "note", "Photo, video, and file uploads are an unreleased feature. You can publish this post without media.");
-      const status = mk("p", "note"); status.setAttribute("role", "status");
-      const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins];
-      portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins };
-      [ti, ps, certificationSelect, certificationNote, ta, ins, uploadNotice, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
-      b.onclick = async () => {
-        const steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
-        if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
-        if (!ta.value.trim()) { status.textContent = "Add a project description."; ta.focus(); return }
-        if (steps.length > 30 || steps.some(step => step.length > 300)) { status.textContent = "Use no more than 30 instruction lines, with at most 300 characters per line."; ins.focus(); return }
-        b.disabled = true; fields.forEach(field => { field.disabled = true });
-        try {
-          await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), [], () => {}, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
-          portfolioDraft = null;
-          if (PORTFOLIO_CREATE_MODE) location.hash = "portfolio";
-        } catch (error) {
-          status.textContent = "Could not publish project: " + error.message;
-        } finally {
-          if (b.isConnected) { b.disabled = false; fields.forEach(field => { field.disabled = false }) }
-        }
-      };
-    }
-    a.appendChild(f);
-    return;
   }
   const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
   const postsPageCount = Math.max(1, Math.ceil(posts.length / PER));
@@ -537,9 +486,10 @@ function portfolio(a) {
   if (!PORTFOLIO_PROFILE_ROUTE && POSTS_PAGE > postsPageCount) POSTS_PAGE = postsPageCount;
   const currentPostsPage = PORTFOLIO_PROFILE_ROUTE ? PORTFOLIO_PROFILE_PAGE : POSTS_PAGE;
   const pagePosts = posts.slice((currentPostsPage - 1) * PER, currentPostsPage * PER);
-  const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Recent portfolio projects");
-  feed.appendChild(mk("h3", null, "Recent project uploads"));
-  if (!posts.length) feed.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio uploads yet." : POSTS_LOADING ? "Loading member uploads…" : POSTS_ERROR || "No entries yet. Be the first."));
+  const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Live Portfolio feed");
+  feed.appendChild(mk("h3", null, "Live Portfolio posts"));
+  if (!PORTFOLIO_PROFILE_ROUTE) feed.appendChild(portfolioExampleCard());
+  if (!posts.length) feed.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio posts yet." : POSTS_LOADING ? "Loading member posts…" : POSTS_ERROR || "No member posts yet. Post creation is currently unreleased."));
   pagePosts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
@@ -550,7 +500,6 @@ function portfolio(a) {
     const bd = mk("div", null, p.body); bd.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere"; d.appendChild(bd);
     renderPortfolioInstructions(d, p);
     renderPortfolioMedia(d, p);
-    const copy = mk("button", "btn alt", "Copy project details"); copy.style.marginTop = "8px"; copy.onclick = () => copyPortfolioDetails(p); d.appendChild(copy);
     const likes = portfolioLikePanel(p); d.appendChild(likes); loadPortfolioLikes(p);
     d.appendChild(portfolioCommentPanel(p));
     if (user && (p.uid === user.uid || canManageSite())) {
@@ -573,6 +522,33 @@ function portfolio(a) {
   }
   a.appendChild(feed);
 }
+function portfolioExampleCard() {
+  const post = {
+    id: "portfolio-example-post",
+    instructions: [
+      "Plan the topology in a simulator or authorized lab. Identify the router/firewall, managed switch, access point, staff devices, and guest devices.",
+      "Use separate VLANs for staff (VLAN 10) and guest Wi-Fi (VLAN 20). Choose non-overlapping private subnets, such as 192.168.10.0/24 and 192.168.20.0/24, and note each gateway address.",
+      "Create both VLANs on the switch. Assign staff ports and the staff SSID to VLAN 10, guest Wi-Fi to VLAN 20, and configure uplinks to carry only the VLANs needed at each connection.",
+      "Set up a separate DHCP scope for each subnet, including its gateway and DNS settings. Connect a test device to each network and confirm it receives the expected address.",
+      "Set firewall rules to allow required DHCP, DNS, and internet access while blocking guest devices from reaching staff devices and management interfaces. Allow only the staff-to-resource access the design requires.",
+      "Test internet access and isolation from both networks, record expected and actual results, then save a sanitized topology and configuration summary without passwords or other secrets."
+    ].join("\n")
+  };
+  const card = mk("article", "card portfolio-example");
+  card.appendChild(mk("span", "pill blue", "Example post"));
+  card.appendChild(mk("h3", null, "Building a segmented office network"));
+  card.appendChild(mk("div", "meta", "Demonstration content — not a member post"));
+  const image = mk("img");
+  image.className = "portfolio-example-image"; image.src = "assets/portfolio-example-network.svg";
+  image.alt = "Diagram of a router and firewall separating staff devices from guest Wi-Fi.";
+  card.appendChild(image);
+  const body = mk("div", null, "I designed a small-office network with separate staff and guest VLANs, then checked that guest traffic could not reach internal devices. This project helped me practice subnet planning, switch configuration, and connectivity testing.");
+  body.style.cssText = "white-space:pre-wrap;margin-top:8px;overflow-wrap:anywhere";
+  card.appendChild(body);
+  renderPortfolioInstructions(card, post);
+  card.appendChild(mk("p", "note", "Sample content only. Member post creation is currently unreleased."));
+  return card;
+}
 function renderPortfolioInstructions(card, post) {
   if (typeof post.instructions !== "string" || !post.instructions.trim()) return;
   const section = mk("details", "portfolio-instructions");
@@ -594,12 +570,6 @@ function renderPortfolioInstructions(card, post) {
     else if (list) { list.remove(); list = null }
   });
   card.appendChild(section);
-}
-function copyPortfolioDetails(post) {
-  portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
-  if (location.hash !== "#portfolio-create") { location.hash = "portfolio-create"; return }
-  render();
-  if (portfolioForm && portfolioForm.title) portfolioForm.title.focus();
 }
 function portfolioCommentPanel(post) {
   const panel = mk("div", "rev"), id = post.id, state = PORTFOLIO_COMMENTS[id] || { loaded: false, loading: false, comments: [] }, isOpen = !!PORTFOLIO_COMMENT_OPEN[id];
@@ -1794,7 +1764,7 @@ const NAV_GROUPS = [
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
   { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "updates", label: "Updates" }, { view: "donations", label: "Donations" }] },
   { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships" }, { view: "projects", label: "Projects" }] },
-  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }, { view: "portfolio-create", label: "Create portfolio post" }] }
+  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }, { view: "portfolio-create", label: "Post creation (unreleased)" }] }
 ];
 function closeNavMenus() {
   const n = $("nav"); if (!n) return;

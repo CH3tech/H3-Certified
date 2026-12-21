@@ -52,6 +52,9 @@ service cloud.firestore {
         || get(/databases/$(db)/documents/siteSettings/site).data.maintenance != true
         || isSiteAdmin();
     }
+    function portfolioPostCreationEnabled() {
+      return false;
+    }
     function hasCompletedProgram(uid, courseId) {
       return exists(/databases/$(db)/documents/users/$(uid)/programs/$(courseId))
         && get(/databases/$(db)/documents/users/$(uid)/programs/$(courseId)).data.completed == true;
@@ -186,7 +189,7 @@ service cloud.firestore {
     }
     match /portfolio/{pid} {
       allow read: if request.auth != null && (siteOpen() || isContentModerator());
-      allow create, update: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
+      allow create, update: if portfolioPostCreationEnabled() && request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'body', 'projectId', 'created', 'instructions', 'media', 'copiedFrom', 'copiedFromName', 'certification'])
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120

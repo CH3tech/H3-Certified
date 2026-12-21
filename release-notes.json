@@ -1,9 +1,9 @@
 [
   {
     "version": "1.14.0",
-    "publishedAt": "2026-12-21T23:14:11+09:00",
-    "title": "Text-only Portfolio posts",
-    "body": "You can now publish Portfolio posts without photos or files. Photo, video, and file uploads are marked as an unreleased feature and are not available yet."
+    "publishedAt": "2026-12-21T23:36:44+09:00",
+    "title": "Example Portfolio post",
+    "body": "The live Portfolio feed now includes a labeled example post. Creating member posts and uploading media are unreleased features."
   },
   {
     "version": "1.13.0",
