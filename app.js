@@ -24,6 +24,7 @@ let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKI
 let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
 let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false;
 let RESUME_MATCH_KEY = "", RESUME_MATCHING_FOR = "", RESUME_MATCHES = [], RESUME_MATCH_ERROR = "";
+let RESUME_MATCH_FILTER = "all";
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -154,7 +155,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -267,10 +268,12 @@ function panel(c) {
   const b = mk("button", "btn", own ? "Update review" : "Post review"); b.onclick = () => postRev(c.id, sel.value, ta.value.trim());
   [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; p.appendChild(e) }); return p;
 }
-function card(c) {
+function card(c, resumeMatch) {
   const m = mine[c.id] || {}, d = mk("div", "card" + (c.paid ? " paid" : "")), h = mk("h3", null, c.title);
   h.appendChild(mk("span", "pill " + (c.paid ? "p" : "f"), c.paid ? "Paid" : "Free")); if (m.completed) { h.appendChild(mk("span", "pill ok", "✓ Completed")); d.classList.add("done") } else if (m.saved) { h.appendChild(mk("span", "pill blue", m.status === "progress" ? "◐ In progress" : "★ In your library")); d.classList.add("saved") } if (isNew(c)) h.appendChild(mk("span", "pill p", "New"));
+  if (resumeMatch) { d.classList.add("resume-match"); h.appendChild(mk("span", "resume-match-badge", "Resume match")) }
   d.appendChild(h); d.appendChild(mk("div", "meta", [c.provider, c.details, c.category].filter(Boolean).join(" • ")));
+  if (resumeMatch) d.appendChild(mk("p", "resume-match-topics", "Topic overlap: " + resumeMatch.topics.join(", ")));
   if (c.costNote) d.appendChild(mk("div", "meta", c.costNote)); if (c.lastChecked) d.appendChild(mk("div", "meta", "Link last checked " + c.lastChecked));
   const r = rs(c); d.appendChild(mk("div", "meta", r ? stars(r.m) + " " + r.m.toFixed(1) + " (" + r.n + ")" : REVLOADED[c.id] ? "No ratings yet" : "Tap “Rate & review” to see ratings"));
   const a = mk("div", "acts");
@@ -283,20 +286,28 @@ function card(c) {
 }
 function browse(a) {
   const fr = courses.filter(c => !c.paid), pd = courses.filter(c => c.paid);
+  if (user && RES === null && !RESLOADED) { RESLOADED = true; loadRes() }
+  const resume = RES || {}, hasResume = !!(user && typeof resume.data === "string" && resume.data.startsWith("data:"));
+  if (hasResume) startResumeMatching(resume, resumeMatchKey(resume));
+  const resumeMatches = new Map(RESUME_MATCHES.filter(match => !(mine[match.course.id] || {}).saved).map(match => [match.course.id, match]));
   const qi = mk("input"); qi.type = "search"; qi.placeholder = "Search bar"; qi.value = q; qi.setAttribute("aria-label", "Search courses or providers");
   qi.oninput = () => { q = qi.value.toLowerCase(); pageHome = 1; render(); const n = $("app").querySelector("input[type=search]"); n.focus(); n.setSelectionRange(99, 99) };
-  const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price");
+  const row = mk("div", "dd"), cs = mk("select"), ps = mk("select"), ms = mk("select"); cs.setAttribute("aria-label", "Field"); ps.setAttribute("aria-label", "Price"); ms.setAttribute("aria-label", "Resume match");
   [["All", "All"]].concat([...new Set(courses.map(c => c.category))].map(c => [c, c])).forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; cs.appendChild(o) });
   [["all", "All"], ["free", "Free"], ["paid", "Paid"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; ps.appendChild(o) });
-  cs.value = cat; ps.value = cost; cs.onchange = () => { cat = cs.value; pageHome = 1; render() }; ps.onchange = () => { cost = ps.value; pageHome = 1; render() };
-  const sel = (label, el) => { const w = mk("label", "sel"); w.appendChild(mk("span", "sel-l", label)); w.appendChild(el); return w }; cs.classList.toggle("active", cat !== "All"); ps.classList.toggle("active", cost !== "all"); row.appendChild(sel("Field", cs)); row.appendChild(sel("Price", ps)); a.appendChild(qi); a.appendChild(row);
+  [["all", "All programs"], ["matches", "Resume matches only"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; o.disabled = v === "matches" && !hasResume; ms.appendChild(o) });
+  cs.value = cat; ps.value = cost; ms.value = RESUME_MATCH_FILTER; cs.onchange = () => { cat = cs.value; pageHome = 1; render() }; ps.onchange = () => { cost = ps.value; pageHome = 1; render() }; ms.onchange = () => { RESUME_MATCH_FILTER = ms.value; pageHome = 1; render() };
+  const sel = (label, el) => { const w = mk("label", "sel"); w.appendChild(mk("span", "sel-l", label)); w.appendChild(el); return w }; cs.classList.toggle("active", cat !== "All"); ps.classList.toggle("active", cost !== "all"); ms.classList.toggle("active", RESUME_MATCH_FILTER !== "all"); row.appendChild(sel("Field", cs)); row.appendChild(sel("Price", ps)); row.appendChild(sel("Resume match", ms)); a.appendChild(qi); a.appendChild(row);
+  if (hasResume) a.appendChild(mk("p", "note", RESUME_MATCHING_FOR ? "Checking resume topics on this device…" : RESUME_MATCH_ERROR || "Resume text is analyzed on this device and isn’t saved separately or sent to an AI service."));
+  else if (user) a.appendChild(mk("p", "note", "Upload a text-based PDF or DOCX resume in Account to enable resume matches and filtering."));
+  else a.appendChild(mk("p", "note", "Sign in and upload a text-based PDF or DOCX resume in Account to enable resume matches and filtering."));
   const so = mk("select"); so.setAttribute("aria-label", "Sort"); [["default", "Default"], ["new", "Newest first"], ["az", "A to Z"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; so.appendChild(o) }); so.value = sortBy; so.onchange = () => { sortBy = so.value; pageHome = 1; render() }; so.classList.toggle("active", sortBy !== "default"); row.appendChild(sel("Sort", so));
   a.appendChild(mk("p", "note", "Free: costs nothing to take (some providers charge only for an optional verified certificate). Paid: needs an exam or enrollment fee."));
-  const f = c => (cat === "All" || c.category === cat) && (!q || (c.title + " " + c.provider).toLowerCase().includes(q));
+  const f = c => (cat === "All" || c.category === cat) && (!q || (c.title + " " + c.provider).toLowerCase().includes(q)) && (RESUME_MATCH_FILTER !== "matches" || resumeMatches.has(c.id));
   const all = []; [["free", "Free programs", fr], ["paid", "Paid programs", pd]].forEach(([t, h, L]) => { if (cost !== "all" && cost !== t) return; L.filter(f).sort(srt).forEach(c => all.push({ c, h })) });
   const pages = Math.max(1, Math.ceil(all.length / PER)); if (pageHome > pages) pageHome = pages;
-  if (!all.length) a.appendChild(mk("p", "note", "Nothing matches.")); else a.appendChild(mk("p", "note", pageInfo(all.length, pageHome)));
-  let last = ""; all.slice((pageHome - 1) * PER, pageHome * PER).forEach(({ c, h }) => { if (h !== last) { a.appendChild(mk("h2", null, h)); last = h } a.appendChild(card(c)) });
+  if (!all.length) a.appendChild(mk("p", "note", RESUME_MATCH_FILTER === "matches" ? RESUME_MATCHING_FOR ? "Checking resume topics…" : RESUME_MATCH_ERROR || "No new strong resume matches found." : "Nothing matches.")); else a.appendChild(mk("p", "note", pageInfo(all.length, pageHome)));
+  let last = ""; all.slice((pageHome - 1) * PER, pageHome * PER).forEach(({ c, h }) => { if (h !== last) { a.appendChild(mk("h2", null, h)); last = h } a.appendChild(card(c, resumeMatches.get(c.id))) });
   pager(a, all.length, pageHome, p => { pageHome = p; render(); window.scrollTo({ top: 0 }) });
 }
 async function loadHtml(a, url, fallback, tab, onLoad) {
@@ -917,12 +928,12 @@ function photoBox(a) {
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
 async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
-async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p); RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = "" } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p); RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all" } catch (e) { msg = "Couldn’t save: " + e.message } render() }
 function resumeMatchKey(resume) { return [user.uid, resume.updated || "", resume.name || "", resume.size || "", resume.data.length].join(":") }
 function startResumeMatching(resume, key) {
   if (RESUME_MATCH_KEY === key) return;
   RESUME_MATCH_KEY = key; RESUME_MATCHING_FOR = key; RESUME_MATCHES = []; RESUME_MATCH_ERROR = "";
-  const programs = courses.filter(course => !(mine[course.id] || {}).saved);
+  const programs = courses;
   getResumeMatches(resume.data, resume.name, programs).then(matches => {
     if (RESUME_MATCH_KEY === key) RESUME_MATCHES = matches;
   }).catch(error => {
@@ -930,25 +941,6 @@ function startResumeMatching(resume, key) {
   }).finally(() => {
     if (RESUME_MATCH_KEY === key) { RESUME_MATCHING_FOR = ""; render() }
   });
-}
-function resumeSuggestions(resume, parent) {
-  const key = resumeMatchKey(resume), section = mk("section", "resume-suggestions");
-  section.appendChild(mk("h3", null, "Program suggestions from your resume"));
-  section.appendChild(mk("p", "note", "Suggestions use topic keywords found in the resume and program listings. Text is analyzed on this device and isn’t saved separately or sent to an AI service."));
-  startResumeMatching(resume, key);
-  if (RESUME_MATCHING_FOR === key) section.appendChild(mk("p", "note", "Checking resume topics on this device…"));
-  else if (RESUME_MATCH_ERROR) section.appendChild(mk("p", "note", RESUME_MATCH_ERROR));
-  else {
-    const matches = RESUME_MATCHES.filter(match => !(mine[match.course.id] || {}).saved);
-    if (!matches.length) section.appendChild(mk("p", "note", "No new strong topic matches found. Browse all programs or review programs already saved to your library."));
-    matches.forEach(match => {
-      const item = card(match.course); item.classList.add("resume-match");
-      item.querySelector("h3").appendChild(mk("span", "resume-match-badge", "Resume match"));
-      item.appendChild(mk("p", "resume-match-topics", "Topic overlap: " + match.topics.join(", ")));
-      section.appendChild(item);
-    });
-  }
-  parent.appendChild(section);
 }
 function resumeBox(a) {
   if (RES === null && !RESLOADED) { RESLOADED = true; loadRes() } const r = RES || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume"));
@@ -960,7 +952,6 @@ function resumeBox(a) {
   const fi = mk("input"); fi.type = "file"; fi.accept = ".pdf,.doc,.docx,application/pdf"; fi.setAttribute("aria-label", "Choose a resume file"); fi.style.marginTop = "10px";
   fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 600 * 1024) { msg = "That file is too large (limit 600 KB). Try exporting a smaller PDF."; render(); return } const rd = new FileReader(); rd.onload = () => saveRes({ name: f.name.slice(0, 100), size: f.size, data: rd.result, updated: Date.now() }); rd.readAsDataURL(f) };
   bx.appendChild(fi); a.appendChild(bx);
-  if (typeof r.data === "string" && r.data.startsWith("data:")) resumeSuggestions(r, bx);
 }
 function exportBox(a) {
   const done = courses.filter(c => (mine[c.id] || {}).completed).sort((x, y) => (mine[x.id].completedAt || 0) - (mine[y.id].completedAt || 0)), bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume & LinkedIn export"));

@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.4.0",
+    "publishedAt": "2026-12-21T18:42:30+09:00",
+    "title": "Resume matches on Home",
+    "body": "Resume-based program matches now appear on the Home page, where you can filter the program list to show only matches. Matched programs remain highlighted in green."
+  },
+  {
     "version": "1.3.0",
     "publishedAt": "2026-12-21T16:56:37.486+09:00",
     "title": "Keep program status in sync",
