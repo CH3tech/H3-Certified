@@ -26,6 +26,9 @@ Follow `FIREBASE_SETUP.md`. Until then the site runs with these features switche
 Edit `courses.json` (copy an existing entry). Rules: `link` must start with `https://` and go to the official provider page; set `"paid": true` for anything that costs money; free means the learning (and ideally the certificate) costs nothing. Commit and push; the site updates in about a minute.
 Students can suggest courses through **Issues > New issue > Suggest a course**. Review each suggestion, test the link, then add it yourself.
 
+## Content security policy
+`index.html` enforces a Content Security Policy that limits scripts to this site and the Firebase, Google sign-in/reCAPTCHA, and version-pinned Three.js, PDF.js, and Mammoth sources the app uses. Inline script elements and HTML event-handler attributes are disallowed; inline styles remain allowed for the current interface. Resume matching reads PDF/DOCX text in the browser; it does not send resume contents to jsDelivr or an AI service. GitHub Pages does not provide configurable response headers, so this policy is delivered as a meta tag. Meta policies cannot use Report-Only mode or enforce `frame-ancestors`; those require a host or CDN that can set HTTP headers.
+
 ## Make money without losing trust
 Best fit for this site, in order:
 1. **Affiliate links in the Paid section only.** Many providers (Coursera, Udemy, LinkedIn Learning and others) run affiliate programs; check each one's current terms and sign up. Put the affiliate URL in `link`. Keep the disclosure line already on the page (the FTC requires clear disclosure). Never let a commission decide what appears in the Free section.

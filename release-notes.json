@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.2.0",
+    "publishedAt": "2026-12-21T16:39:31.263+09:00",
+    "title": "Resume-based program suggestions",
+    "body": "Resume matches: The Account page can suggest relevant certification programs based on topics found in a text-based PDF or DOCX resume. Matching is done in your browser; suggestions are highlighted in green, and extracted resume text is not saved separately or sent to an AI service."
+  },
+  {
+    "version": "1.1.0",
+    "publishedAt": "2026-12-21T16:21:26.950+09:00",
+    "title": "Plan each certification program",
+    "body": "Library notes: Add private personal notes and next steps or topics to look into for each program saved to your library. Notes are saved with your account and are not visible to other members."
+  },
+  {
     "version": "1.0.0",
     "publishedAt": "2026-12-20T01:37:20.642+09:00",
     "title": "What's new on H3 Certified",

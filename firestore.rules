@@ -65,7 +65,8 @@ service cloud.firestore {
         && safeText(data.name) && safeText(data.title) && safeText(data.body);
     }
     function safeProgramData(data) {
-      return (!('note' in data) || safeText(data.note))
+      return (!('note' in data) || (data.note is string && data.note.size() <= 1000 && safeText(data.note)))
+        && (!('nextSteps' in data) || (data.nextSteps is string && data.nextSteps.size() <= 1000 && safeText(data.nextSteps)))
         && (!('usernameKey' in data) || (data.usernameKey is string && data.usernameKey.matches('^[a-z0-9_]{3,20}$') && safeText(data.usernameKey)))
         && (!('status' in data) || data.status in ['saved', 'progress', 'completed'])
         && (!('target' in data) || (data.target is string && data.target.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')))
@@ -104,7 +105,7 @@ service cloud.firestore {
     match /users/{uid}/programs/{pid} {
       allow read: if request.auth != null && request.auth.uid == uid && siteOpen();
       allow create, update: if request.auth != null && request.auth.uid == uid && siteOpen()
-        && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
+        && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
         && safeProgramData(request.resource.data);
       allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
     }

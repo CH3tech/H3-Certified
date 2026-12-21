@@ -1,5 +1,6 @@
 import { cfg } from "./firebase-config.js";
 import { assertContentAllowed } from "./content-moderation.js";
+import { getResumeMatches } from "./resume-matching.js";
 const REPO = "YOUR-USERNAME/YOUR-REPO"; // set after creating your GitHub repo
 const B = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = i => document.getElementById(i);
@@ -12,7 +13,7 @@ const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n))
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
 const fail = e => { const k = String(e.code || "").replace("auth/", ""); msg = ERR[k] || "Something went wrong: " + (e.message || k); render() };
-const POLICY_VERSION = "2026-12-20";
+const POLICY_VERSION = "2026-12-21";
 const COOKIE_CONSENT_KEY = "h3-cookie-consent-v1";
 const POLICY_DOCS = [
   { id: "privacy", title: "Privacy Policy", path: "content/privacy.html" },
@@ -22,6 +23,7 @@ const POLICY_DOCS = [
 let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKIE_CUSTOMIZING = false;
 let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
 let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false;
+let RESUME_MATCH_KEY = "", RESUME_MATCHING_FOR = "", RESUME_MATCHES = [], RESUME_MATCH_ERROR = "";
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -152,7 +154,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; RES = null; RESLOADED = false; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -599,6 +601,7 @@ function pager(a, total, cur, go) {
 function library(a) {
   a.appendChild(mk("h2", null, "My library"));
   if (!user) { a.appendChild(mk("p", "note", "Sign in to save programs and build your library.")); const b = mk("button", "btn", "Sign in"); b.onclick = () => { location.hash = "account" }; a.appendChild(b); return }
+  a.appendChild(mk("p", "note", "Keep private notes and next steps for each program in your library. Only you can view them."));
   const L = courses.filter(c => (mine[c.id] || {}).saved); if (!L.length) a.appendChild(mk("p", "note", "Nothing saved yet. Use “Add to library” on any program in Browse."));
   const lp = Math.max(1, Math.ceil(L.length / PER)); if (pageLib > lp) pageLib = lp; if (L.length > PER) a.appendChild(mk("p", "note", pageInfo(L.length, pageLib)));
   L.slice((pageLib - 1) * PER, pageLib * PER).forEach(c => {
@@ -608,8 +611,9 @@ function library(a) {
     st.value = m.completed ? "completed" : (m.status === "progress" ? "progress" : "saved");
     st.onchange = () => put(c.id, { status: st.value, completed: st.value === "completed", completedAt: st.value === "completed" ? (m.completedAt || Date.now()) : null });
     const dt = mk("input"); dt.type = "date"; dt.value = m.target || ""; dt.setAttribute("aria-label", "Target date for " + c.title); dt.style.marginTop = "8px"; dt.onchange = () => put(c.id, { target: dt.value });
-    const nt = mk("textarea"); nt.rows = 2; nt.maxLength = 300; nt.placeholder = "Private notes"; nt.value = m.note || ""; nt.setAttribute("aria-label", "Notes for " + c.title); nt.style.marginTop = "8px"; nt.onchange = () => put(c.id, { note: nt.value.trim() });
-    [st, dt, nt].forEach(e => w.appendChild(e)); a.appendChild(w)
+    const nt = mk("textarea"); nt.rows = 3; nt.maxLength = 1000; nt.placeholder = "Personal notes about this program"; nt.value = m.note || ""; nt.setAttribute("aria-label", "Personal notes for " + c.title); nt.style.marginTop = "8px"; nt.onchange = () => put(c.id, { note: nt.value.trim() });
+    const ns = mk("textarea"); ns.rows = 3; ns.maxLength = 1000; ns.placeholder = "Next steps or things to look into"; ns.value = m.nextSteps || ""; ns.setAttribute("aria-label", "Next steps for " + c.title); ns.style.marginTop = "8px"; ns.onchange = () => put(c.id, { nextSteps: ns.value.trim() });
+    [st, dt, nt, ns].forEach(e => w.appendChild(e)); a.appendChild(w)
   });
   pager(a, L.length, pageLib, p => { pageLib = p; render(); window.scrollTo({ top: 0 }) });
 }
@@ -882,10 +886,42 @@ function photoBox(a) {
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
 async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
-async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p); RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = "" } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+function resumeMatchKey(resume) { return [user.uid, resume.updated || "", resume.name || "", resume.size || "", resume.data.length].join(":") }
+function startResumeMatching(resume, key) {
+  if (RESUME_MATCH_KEY === key) return;
+  RESUME_MATCH_KEY = key; RESUME_MATCHING_FOR = key; RESUME_MATCHES = []; RESUME_MATCH_ERROR = "";
+  const programs = courses.filter(course => !(mine[course.id] || {}).saved);
+  getResumeMatches(resume.data, resume.name, programs).then(matches => {
+    if (RESUME_MATCH_KEY === key) RESUME_MATCHES = matches;
+  }).catch(error => {
+    if (RESUME_MATCH_KEY === key) RESUME_MATCH_ERROR = error.message || "Couldn’t analyze this resume.";
+  }).finally(() => {
+    if (RESUME_MATCH_KEY === key) { RESUME_MATCHING_FOR = ""; render() }
+  });
+}
+function resumeSuggestions(resume, parent) {
+  const key = resumeMatchKey(resume), section = mk("section", "resume-suggestions");
+  section.appendChild(mk("h3", null, "Program suggestions from your resume"));
+  section.appendChild(mk("p", "note", "Suggestions use topic keywords found in the resume and program listings. Text is analyzed on this device and isn’t saved separately or sent to an AI service."));
+  startResumeMatching(resume, key);
+  if (RESUME_MATCHING_FOR === key) section.appendChild(mk("p", "note", "Checking resume topics on this device…"));
+  else if (RESUME_MATCH_ERROR) section.appendChild(mk("p", "note", RESUME_MATCH_ERROR));
+  else {
+    const matches = RESUME_MATCHES.filter(match => !(mine[match.course.id] || {}).saved);
+    if (!matches.length) section.appendChild(mk("p", "note", "No new strong topic matches found. Browse all programs or review programs already saved to your library."));
+    matches.forEach(match => {
+      const item = card(match.course); item.classList.add("resume-match");
+      item.querySelector("h3").appendChild(mk("span", "resume-match-badge", "Resume match"));
+      item.appendChild(mk("p", "resume-match-topics", "Topic overlap: " + match.topics.join(", ")));
+      section.appendChild(item);
+    });
+  }
+  parent.appendChild(section);
+}
 function resumeBox(a) {
   if (RES === null && !RESLOADED) { RESLOADED = true; loadRes() } const r = RES || {}, bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume"));
-  bx.appendChild(mk("p", "note", "PDF, DOC or DOCX, up to 600 KB. Only your account can open it through this site."));
+  bx.appendChild(mk("p", "note", "PDF, DOC or DOCX, up to 600 KB. Only your account can open it through this site. Text-based PDF and DOCX resumes can be matched on this device; legacy DOC files need conversion for suggestions."));
   if (typeof r.data === "string" && r.data.startsWith("data:")) {
     const l = mk("a", null, (r.name || "resume") + " (" + Math.max(1, Math.round((r.size || 0) / 1024)) + " KB)"); l.href = r.data; l.download = r.name || "resume"; bx.appendChild(l);
     const x = mk("button", "lnk", "Remove resume"); x.style.marginLeft = "14px"; x.onclick = () => saveRes({ data: null, name: null, size: null }); bx.appendChild(x)
@@ -893,6 +929,7 @@ function resumeBox(a) {
   const fi = mk("input"); fi.type = "file"; fi.accept = ".pdf,.doc,.docx,application/pdf"; fi.setAttribute("aria-label", "Choose a resume file"); fi.style.marginTop = "10px";
   fi.onchange = () => { const f = fi.files[0]; if (!f) return; if (f.size > 600 * 1024) { msg = "That file is too large (limit 600 KB). Try exporting a smaller PDF."; render(); return } const rd = new FileReader(); rd.onload = () => saveRes({ name: f.name.slice(0, 100), size: f.size, data: rd.result, updated: Date.now() }); rd.readAsDataURL(f) };
   bx.appendChild(fi); a.appendChild(bx);
+  if (typeof r.data === "string" && r.data.startsWith("data:")) resumeSuggestions(r, bx);
 }
 function exportBox(a) {
   const done = courses.filter(c => (mine[c.id] || {}).completed).sort((x, y) => (mine[x.id].completedAt || 0) - (mine[y.id].completedAt || 0)), bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume & LinkedIn export"));
