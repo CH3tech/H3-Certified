@@ -30,6 +30,7 @@ let MY_SUPPORT_MESSAGES = null, MY_SUPPORT_LOADING = false, MY_SUPPORT_ERROR = "
 let SUPPORT_CATEGORY_FILTER = "all", SUPPORT_RESPONSE_FILTER = "all";
 const SUPPORT_CATEGORIES = ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"];
 let JOBS_SEARCH = "", INTERNSHIPS_SEARCH = "", INTERNSHIP_TYPE_FILTER = "internships", PROJECTS_SEARCH = "", PROJECT_SUGGESTION_FILTER = "all";
+let PORTFOLIO_CREATE_MODE = false;
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -420,7 +421,10 @@ function projectsView(a) {
 function portfolio(a) {
   portfolioForm = null;
   if (!user) {
-    a.appendChild(mk("h2", null, "Portfolio"));
+    a.appendChild(mk("h2", null, PORTFOLIO_CREATE_MODE ? "Create a post" : "Portfolio"));
+    if (PORTFOLIO_CREATE_MODE) {
+      const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" }; a.appendChild(back);
+    }
     a.appendChild(mk("p", "note", on ? "Sign in to browse portfolio uploads, view live portfolio pages, comment, or publish your own work." : "Portfolio features turn on once accounts are set up."));
     const signIn = mk("button", "btn", "Sign in"); signIn.onclick = () => { location.hash = "account" }; a.appendChild(signIn); return;
   }
@@ -429,15 +433,13 @@ function portfolio(a) {
   if (F && PORTFOLIO_PROFILE_ROUTE && (!profileState || profileState.key !== PORTFOLIO_PROFILE_ROUTE)) loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
   else if (F && !PORTFOLIO_PROFILE_ROUTE && !POSTSLOADED) { POSTSLOADED = true; loadPosts(false) }
   const isOwnPage = profileState && profileState.uid === user.uid, heading = mk("div", "portfolio-heading");
-  heading.appendChild(mk("h2", null, PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
-  if (!PORTFOLIO_PROFILE_ROUTE || isOwnPage) {
+  heading.appendChild(mk("h2", null, PORTFOLIO_CREATE_MODE ? "Create a post" : PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
+  if (PORTFOLIO_CREATE_MODE) {
+    const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" };
+    heading.appendChild(back);
+  } else if (!PORTFOLIO_PROFILE_ROUTE || isOwnPage) {
     const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button";
-    createPost.onclick = () => {
-      const createSection = $("portfolioCreate");
-      if (!createSection) return;
-      createSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (portfolioForm && portfolioForm.title) portfolioForm.title.focus({ preventScroll: true });
-    };
+    createPost.onclick = () => { location.hash = "portfolio-create" };
     heading.appendChild(createPost);
   }
   a.appendChild(heading);
@@ -457,13 +459,13 @@ function portfolio(a) {
     if (!profileState) { a.appendChild(mk("p", "note", "Loading portfolio…")); return }
     if (profileState && profileState.error) { a.appendChild(mk("p", "note", profileState.error)); return }
     if (profileState && !profileState.uid) { a.appendChild(mk("p", "note", "No account was found for that username.")); return }
-  } else {
+  } else if (!PORTFOLIO_CREATE_MODE) {
     a.appendChild(mk("p", "note", "Browse project uploads from all members and share your own work. Portfolio pages and comments are available to signed-in members."));
     if (username) {
       const ownPage = mk("button", "btn alt", "View my live portfolio"); ownPage.onclick = () => { location.hash = "portfolio/" + username }; a.appendChild(ownPage);
     }
   }
-  a.appendChild(mk("p", "note", "Share projects with a title, description, photos or videos, and optional build instructions. Only upload content you have permission to publish."));
+  a.appendChild(mk("p", "note", PORTFOLIO_CREATE_MODE ? "Add a title, description, and at least one project photo. Videos and build instructions are optional." : "Share projects with a title, description, photos or videos, and optional build instructions. Only upload content you have permission to publish."));
   const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
   if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
     f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
@@ -506,6 +508,7 @@ function portfolio(a) {
           status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
         }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
         portfolioDraft = null;
+        if (PORTFOLIO_CREATE_MODE) location.hash = "portfolio";
       } catch (error) {
         status.textContent = "Could not publish project: " + error.message;
       } finally {
@@ -513,6 +516,7 @@ function portfolio(a) {
       }
     };
   }
+  if (PORTFOLIO_CREATE_MODE) { a.appendChild(f); return }
   const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
   const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Recent portfolio projects");
   feed.appendChild(mk("h3", null, "Recent project uploads"));
@@ -550,7 +554,7 @@ function portfolio(a) {
 }
 function copyPortfolioDetails(post) {
   portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
-  if (location.hash !== "#portfolio") { location.hash = "portfolio"; return }
+  if (location.hash !== "#portfolio-create") { location.hash = "portfolio-create"; return }
   render();
   if (portfolioForm && portfolioForm.title) portfolioForm.title.focus();
 }
@@ -1452,9 +1456,10 @@ function visitNavRoute(target) {
   if (location.hash === hash) render(); else location.hash = hash;
 }
 function render() {
-  const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route);
+  const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route), portfolioCreateRoute = route === "portfolio-create";
+  PORTFOLIO_CREATE_MODE = portfolioCreateRoute;
   PORTFOLIO_PROFILE_ROUTE = portfolioRoute ? portfolioRoute[1].toLowerCase() : "";
-  view = portfolioRoute ? "portfolio" : route;
+  view = portfolioRoute || portfolioCreateRoute ? "portfolio" : route;
   if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms", "admin"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
