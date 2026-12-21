@@ -7,7 +7,13 @@
    "c26",
    "c19"
   ],
-  "resources": [{"title":"Tableau Full Project for Data Analysis | Start to End Tableau Dashboard Project","channel":"Data Tutorials","url":"https://www.youtube.com/watch?v=Y22CBLeHffg"}]
+  "resources": [
+   {
+    "title": "Tableau Full Project for Data Analysis | Start to End Tableau Dashboard Project",
+    "channel": "Data Tutorials",
+    "url": "https://www.youtube.com/watch?v=Y22CBLeHffg"
+   }
+  ]
  },
  {
   "id": "p2",
@@ -18,7 +24,13 @@
    "c27",
    "c21"
   ],
-  "resources": [{"title":"Build GenAI Chatbot \u0026 Mini ChatGPT | Streamlit Project (Python + OpenAI)","channel":"UiPath RPA","url":"https://www.youtube.com/watch?v=Mchf6hgvASY"}]
+  "resources": [
+   {
+    "title": "Build GenAI Chatbot & Mini ChatGPT | Streamlit Project (Python + OpenAI)",
+    "channel": "UiPath RPA",
+    "url": "https://www.youtube.com/watch?v=Mchf6hgvASY"
+   }
+  ]
  },
  {
   "id": "p3",
@@ -28,7 +40,13 @@
    "c18",
    "c14"
   ],
-  "resources": [{"title":"HTML and CSS Tutorial - Create a Website for Beginners","channel":"freeCodeCamp.org","url":"https://www.youtube.com/watch?v=kMT54MPz9oE"}]
+  "resources": [
+   {
+    "title": "HTML and CSS Tutorial - Create a Website for Beginners",
+    "channel": "freeCodeCamp.org",
+    "url": "https://www.youtube.com/watch?v=kMT54MPz9oE"
+   }
+  ]
  },
  {
   "id": "p4",
@@ -39,7 +57,13 @@
    "c17",
    "c23"
   ],
-  "resources": [{"title":"How To Create a Marketing Campaign (FREE Template)","channel":"HubSpot Marketing","url":"https://www.youtube.com/watch?v=3dW5RJxX_gQ"}]
+  "resources": [
+   {
+    "title": "How To Create a Marketing Campaign (FREE Template)",
+    "channel": "HubSpot Marketing",
+    "url": "https://www.youtube.com/watch?v=3dW5RJxX_gQ"
+   }
+  ]
  },
  {
   "id": "p5",
@@ -49,7 +73,13 @@
    "c16",
    "c25"
   ],
-  "resources": [{"title":"How To Secure Your Home WiFi Network","channel":"Keeper Security","url":"https://www.youtube.com/watch?v=1EDyapAZ25M"}]
+  "resources": [
+   {
+    "title": "How To Secure Your Home WiFi Network",
+    "channel": "Keeper Security",
+    "url": "https://www.youtube.com/watch?v=1EDyapAZ25M"
+   }
+  ]
  },
  {
   "id": "p6",
@@ -59,7 +89,13 @@
    "c07",
    "c08"
   ],
-  "resources": [{"title":"Python NumPy vs MATLAB | Full Comparison | Scientific Computing","channel":"Engineering Tutor","url":"https://www.youtube.com/watch?v=CjEiQPgMw0o"}]
+  "resources": [
+   {
+    "title": "Python NumPy vs MATLAB | Full Comparison | Scientific Computing",
+    "channel": "Engineering Tutor",
+    "url": "https://www.youtube.com/watch?v=CjEiQPgMw0o"
+   }
+  ]
  },
  {
   "id": "auto-c01",
@@ -68,7 +104,13 @@
   "requires": [
    "c01"
   ],
-  "resources": [{"title":"The Power of AI Agents and Agentic AI Explained","channel":"IBM Technology","url":"https://www.youtube.com/watch?v=2j26a5dmCnI"}],
+  "resources": [
+   {
+    "title": "The Power of AI Agents and Agentic AI Explained",
+    "channel": "IBM Technology",
+    "url": "https://www.youtube.com/watch?v=2j26a5dmCnI"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -79,7 +121,13 @@
   "requires": [
    "c02"
   ],
-  "resources": [{"title":"Start Building Digital Twins With Physical AI","channel":"NVIDIA Omniverse","url":"https://www.youtube.com/watch?v=tbnDlDe9iFA"}],
+  "resources": [
+   {
+    "title": "Start Building Digital Twins With Physical AI",
+    "channel": "NVIDIA Omniverse",
+    "url": "https://www.youtube.com/watch?v=tbnDlDe9iFA"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -90,7 +138,13 @@
   "requires": [
    "c03"
   ],
-  "resources": [{"title":"Building and Testing Autonomous Delivery Robots in NVIDIA Isaac Sim","channel":"NVIDIA Omniverse","url":"https://www.youtube.com/watch?v=6Fih45bXR1g"}],
+  "resources": [
+   {
+    "title": "Building and Testing Autonomous Delivery Robots in NVIDIA Isaac Sim",
+    "channel": "NVIDIA Omniverse",
+    "url": "https://www.youtube.com/watch?v=6Fih45bXR1g"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -101,7 +155,13 @@
   "requires": [
    "c04"
   ],
-  "resources": [{"title":"Generative AI for Everyone, a course from Andrew Ng, is live!","channel":"DeepLearningAI","url":"https://www.youtube.com/watch?v=dfeoJ55EcXs"}],
+  "resources": [
+   {
+    "title": "Generative AI for Everyone, a course from Andrew Ng, is live!",
+    "channel": "DeepLearningAI",
+    "url": "https://www.youtube.com/watch?v=dfeoJ55EcXs"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -112,7 +172,13 @@
   "requires": [
    "c06"
   ],
-  "resources": [{"title":"Autonomous Robots Course - Prof. Boaz Ben-Moshe - Ariel University","channel":"Information Services","url":"https://www.youtube.com/watch?v=tA3xHICcjns"}],
+  "resources": [
+   {
+    "title": "Autonomous Robots Course - Prof. Boaz Ben-Moshe - Ariel University",
+    "channel": "Information Services",
+    "url": "https://www.youtube.com/watch?v=tA3xHICcjns"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -125,7 +191,13 @@
    "c19",
    "c15"
   ],
-  "resources": [{"title":"Tableau Full Project for Data Analysis | Start to End Tableau Dashboard Project","channel":"Data Tutorials","url":"https://www.youtube.com/watch?v=Y22CBLeHffg"}],
+  "resources": [
+   {
+    "title": "Tableau Full Project for Data Analysis | Start to End Tableau Dashboard Project",
+    "channel": "Data Tutorials",
+    "url": "https://www.youtube.com/watch?v=Y22CBLeHffg"
+   }
+  ],
   "level": 2,
   "base": "p1",
   "auto": true
@@ -140,7 +212,13 @@
    "c21",
    "c01"
   ],
-  "resources": [{"title":"Learn to build effective Agentic AI systems with Andrew Ng","channel":"DeepLearningAI","url":"https://www.youtube.com/watch?v=w7vqXL4PWEE"}],
+  "resources": [
+   {
+    "title": "Learn to build effective Agentic AI systems with Andrew Ng",
+    "channel": "DeepLearningAI",
+    "url": "https://www.youtube.com/watch?v=w7vqXL4PWEE"
+   }
+  ],
   "level": 2,
   "base": "p2",
   "auto": true
@@ -154,7 +232,13 @@
    "c14",
    "c08"
   ],
-  "resources": [{"title":"CS50x - Lecture 9 - Flask","channel":"CS50","url":"https://www.youtube.com/watch?v=am7POvSZ4GE"}],
+  "resources": [
+   {
+    "title": "CS50x - Lecture 9 - Flask",
+    "channel": "CS50",
+    "url": "https://www.youtube.com/watch?v=am7POvSZ4GE"
+   }
+  ],
   "level": 2,
   "base": "p3",
   "auto": true
@@ -166,7 +250,13 @@
   "requires": [
    "c12"
   ],
-  "resources": [{"title":"Introduction and What this Course Will Do for You and Your Purposes","channel":"YaleCourses","url":"https://www.youtube.com/watch?v=WQui_3Hpmmc"}],
+  "resources": [
+   {
+    "title": "Introduction and What this Course Will Do for You and Your Purposes",
+    "channel": "YaleCourses",
+    "url": "https://www.youtube.com/watch?v=WQui_3Hpmmc"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -177,7 +267,13 @@
   "requires": [
    "c13"
   ],
-  "resources": [{"title":"CS50x - Lecture 0 - Scratch","channel":"CS50","url":"https://www.youtube.com/watch?v=UuIEbpQms8o"}],
+  "resources": [
+   {
+    "title": "CS50x - Lecture 0 - Scratch",
+    "channel": "CS50",
+    "url": "https://www.youtube.com/watch?v=UuIEbpQms8o"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -188,7 +284,13 @@
   "requires": [
    "c20"
   ],
-  "resources": [{"title":"Introduction to OpenLearn","channel":"OpenLearn from The Open University","url":"https://www.youtube.com/watch?v=f83NYsqdcVo"}],
+  "resources": [
+   {
+    "title": "Introduction to OpenLearn",
+    "channel": "OpenLearn from The Open University",
+    "url": "https://www.youtube.com/watch?v=f83NYsqdcVo"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -199,7 +301,13 @@
   "requires": [
    "c22"
   ],
-  "resources": [{"title":"NVIDIA and SONiC","channel":"NVIDIA","url":"https://www.youtube.com/watch?v=e0aUrrEFQuw"}],
+  "resources": [
+   {
+    "title": "NVIDIA and SONiC",
+    "channel": "NVIDIA",
+    "url": "https://www.youtube.com/watch?v=e0aUrrEFQuw"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -210,7 +318,13 @@
   "requires": [
    "c28"
   ],
-  "resources": [{"title":"AWS re:Invent 2025 - Build a well-architected foundation for scaling generative AI and agentic apps","channel":"AWS Events","url":"https://www.youtube.com/watch?v=0sfKGUZ6kcg"}],
+  "resources": [
+   {
+    "title": "AWS re:Invent 2025 - Build a well-architected foundation for scaling generative AI and agentic apps",
+    "channel": "AWS Events",
+    "url": "https://www.youtube.com/watch?v=0sfKGUZ6kcg"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -221,7 +335,13 @@
   "requires": [
    "c29"
   ],
-  "resources": [{"title":"Introduction to Generative AI","channel":"Google Cloud","url":"https://www.youtube.com/watch?v=cZaNf2rA30k"}],
+  "resources": [
+   {
+    "title": "Introduction to Generative AI",
+    "channel": "Google Cloud",
+    "url": "https://www.youtube.com/watch?v=cZaNf2rA30k"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -235,7 +355,13 @@
    "c23",
    "c40"
   ],
-  "resources": [{"title":"SEMrush Overview Series: Advertising toolkit","channel":"Semrush Insights","url":"https://www.youtube.com/watch?v=enaySABBTrY"}],
+  "resources": [
+   {
+    "title": "SEMrush Overview Series: Advertising toolkit",
+    "channel": "Semrush Insights",
+    "url": "https://www.youtube.com/watch?v=enaySABBTrY"
+   }
+  ],
   "level": 2,
   "base": "p4",
   "auto": true
@@ -249,7 +375,13 @@
    "c25",
    "c22"
   ],
-  "resources": [{"title":"NVIDIA and SONiC","channel":"NVIDIA","url":"https://www.youtube.com/watch?v=e0aUrrEFQuw"}],
+  "resources": [
+   {
+    "title": "NVIDIA and SONiC",
+    "channel": "NVIDIA",
+    "url": "https://www.youtube.com/watch?v=e0aUrrEFQuw"
+   }
+  ],
   "level": 2,
   "base": "p5",
   "auto": true
@@ -263,7 +395,13 @@
    "c08",
    "c02"
   ],
-  "resources": [{"title":"Digital Twin Parameter Tuning","channel":"MATLAB","url":"https://www.youtube.com/watch?v=cbEpUob5QKk"}],
+  "resources": [
+   {
+    "title": "Digital Twin Parameter Tuning",
+    "channel": "MATLAB",
+    "url": "https://www.youtube.com/watch?v=cbEpUob5QKk"
+   }
+  ],
   "level": 2,
   "base": "p6",
   "auto": true
@@ -275,7 +413,13 @@
   "requires": [
    "c30"
   ],
-  "resources": [{"title":"AI, Machine Learning, Deep Learning and Generative AI Explained","channel":"IBM Technology","url":"https://www.youtube.com/watch?v=qYNweeDHiyU"}],
+  "resources": [
+   {
+    "title": "AI, Machine Learning, Deep Learning and Generative AI Explained",
+    "channel": "IBM Technology",
+    "url": "https://www.youtube.com/watch?v=qYNweeDHiyU"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -286,7 +430,13 @@
   "requires": [
    "c31"
   ],
-  "resources": [{"title":"A Guide to Investment Banking | The Tab | J.P. Morgan","channel":"jpmorgan","url":"https://www.youtube.com/watch?v=LWIvYkIKczQ"}],
+  "resources": [
+   {
+    "title": "A Guide to Investment Banking | The Tab | J.P. Morgan",
+    "channel": "jpmorgan",
+    "url": "https://www.youtube.com/watch?v=LWIvYkIKczQ"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -297,7 +447,13 @@
   "requires": [
    "c32"
   ],
-  "resources": [{"title":"Azure architecture and networking | AZ-900 | Video 3","channel":"Microsoft Learn","url":"https://www.youtube.com/watch?v=OWmC6K1O6lo"}],
+  "resources": [
+   {
+    "title": "Azure architecture and networking | AZ-900 | Video 3",
+    "channel": "Microsoft Learn",
+    "url": "https://www.youtube.com/watch?v=OWmC6K1O6lo"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -308,7 +464,13 @@
   "requires": [
    "c33"
   ],
-  "resources": [{"title":"AWS Certified Cloud Practitioner Certification Course 2026 (CLF-C02)","channel":"freeCodeCamp.org","url":"https://www.youtube.com/watch?v=7HKot-brXFE"}],
+  "resources": [
+   {
+    "title": "AWS Certified Cloud Practitioner Certification Course 2026 (CLF-C02)",
+    "channel": "freeCodeCamp.org",
+    "url": "https://www.youtube.com/watch?v=7HKot-brXFE"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -319,7 +481,13 @@
   "requires": [
    "c34"
   ],
-  "resources": [{"title":"CCNA Cybersecurity: Essential Security Concepts Explained","channel":"Learn with Cisco","url":"https://www.youtube.com/watch?v=RII_Bj7dOoE"}],
+  "resources": [
+   {
+    "title": "CCNA Cybersecurity: Essential Security Concepts Explained",
+    "channel": "Learn with Cisco",
+    "url": "https://www.youtube.com/watch?v=RII_Bj7dOoE"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -330,7 +498,13 @@
   "requires": [
    "c35"
   ],
-  "resources": [{"title":"Computer Networking Explained | Cisco CCNA 200-301","channel":"CertBros","url":"https://www.youtube.com/watch?v=tSodBEAJz9Y"}],
+  "resources": [
+   {
+    "title": "Computer Networking Explained | Cisco CCNA 200-301",
+    "channel": "CertBros",
+    "url": "https://www.youtube.com/watch?v=tSodBEAJz9Y"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -342,7 +516,13 @@
    "c01",
    "c04"
   ],
-  "resources": [{"title":"Learn to build effective Agentic AI systems with Andrew Ng","channel":"DeepLearningAI","url":"https://www.youtube.com/watch?v=w7vqXL4PWEE"}],
+  "resources": [
+   {
+    "title": "Learn to build effective Agentic AI systems with Andrew Ng",
+    "channel": "DeepLearningAI",
+    "url": "https://www.youtube.com/watch?v=w7vqXL4PWEE"
+   }
+  ],
   "level": 2,
   "base": "auto-c01",
   "auto": true
@@ -355,7 +535,13 @@
    "c02",
    "c03"
   ],
-  "resources": [{"title":"Start Building Digital Twins With Physical AI","channel":"NVIDIA Omniverse","url":"https://www.youtube.com/watch?v=tbnDlDe9iFA"}],
+  "resources": [
+   {
+    "title": "Start Building Digital Twins With Physical AI",
+    "channel": "NVIDIA Omniverse",
+    "url": "https://www.youtube.com/watch?v=tbnDlDe9iFA"
+   }
+  ],
   "level": 2,
   "base": "auto-c02",
   "auto": true
@@ -368,7 +554,13 @@
    "c03",
    "c02"
   ],
-  "resources": [{"title":"Building and Testing Autonomous Delivery Robots in NVIDIA Isaac Sim","channel":"NVIDIA Omniverse","url":"https://www.youtube.com/watch?v=6Fih45bXR1g"}],
+  "resources": [
+   {
+    "title": "Building and Testing Autonomous Delivery Robots in NVIDIA Isaac Sim",
+    "channel": "NVIDIA Omniverse",
+    "url": "https://www.youtube.com/watch?v=6Fih45bXR1g"
+   }
+  ],
   "level": 2,
   "base": "auto-c03",
   "auto": true
@@ -380,7 +572,13 @@
   "requires": [
    "c36"
   ],
-  "resources": [{"title":"Welcome to the Hugging Face course","channel":"Hugging Face","url":"https://www.youtube.com/watch?v=00GKzGyWFEs"}],
+  "resources": [
+   {
+    "title": "Welcome to the Hugging Face course",
+    "channel": "Hugging Face",
+    "url": "https://www.youtube.com/watch?v=00GKzGyWFEs"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -391,7 +589,13 @@
   "requires": [
    "c37"
   ],
-  "resources": [{"title":"ChatGPT Prompt Engineering for Developers: A short course from OpenAI and DeepLearning.AI","channel":"DeepLearningAI","url":"https://www.youtube.com/watch?v=H4YK_7MAckk"}],
+  "resources": [
+   {
+    "title": "ChatGPT Prompt Engineering for Developers: A short course from OpenAI and DeepLearning.AI",
+    "channel": "DeepLearningAI",
+    "url": "https://www.youtube.com/watch?v=H4YK_7MAckk"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -402,7 +606,13 @@
   "requires": [
    "c38"
   ],
-  "resources": [{"title":"Level Up Your Skills: Earn a MongoDB Badge in Under 90 Minutes!","channel":"MongoDB","url":"https://www.youtube.com/watch?v=LK1Om--enbc"}],
+  "resources": [
+   {
+    "title": "Level Up Your Skills: Earn a MongoDB Badge in Under 90 Minutes!",
+    "channel": "MongoDB",
+    "url": "https://www.youtube.com/watch?v=LK1Om--enbc"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -413,7 +623,13 @@
   "requires": [
    "c39"
   ],
-  "resources": [{"title":"Introducing CodeSignal Learn","channel":"CodeSignal","url":"https://www.youtube.com/watch?v=rX5XA-XHj6s"}],
+  "resources": [
+   {
+    "title": "Introducing CodeSignal Learn",
+    "channel": "CodeSignal",
+    "url": "https://www.youtube.com/watch?v=rX5XA-XHj6s"
+   }
+  ],
   "level": 1,
   "auto": true
  },
@@ -425,7 +641,13 @@
    "c04",
    "c01"
   ],
-  "resources": [{"title":"Generative vs Agentic AI: Shaping the Future of AI Collaboration","channel":"IBM Technology","url":"https://www.youtube.com/watch?v=EDb37y_MhRw"}],
+  "resources": [
+   {
+    "title": "Generative vs Agentic AI: Shaping the Future of AI Collaboration",
+    "channel": "IBM Technology",
+    "url": "https://www.youtube.com/watch?v=EDb37y_MhRw"
+   }
+  ],
   "level": 2,
   "base": "auto-c04",
   "auto": true
@@ -438,7 +660,13 @@
    "c06",
    "c02"
   ],
-  "resources": [{"title":"Industrial Digital Twins for Simulating Robot Fleets","channel":"NVIDIA","url":"https://www.youtube.com/watch?v=IuWk0C3MzBQ"}],
+  "resources": [
+   {
+    "title": "Industrial Digital Twins for Simulating Robot Fleets",
+    "channel": "NVIDIA",
+    "url": "https://www.youtube.com/watch?v=IuWk0C3MzBQ"
+   }
+  ],
   "level": 2,
   "base": "auto-c06",
   "auto": true
@@ -453,7 +681,13 @@
    "c15",
    "c38"
   ],
-  "resources": [{"title":"MongoDB Atlas Charts | Demo","channel":"MongoDB","url":"https://www.youtube.com/watch?v=fsFxH8caUWM"}],
+  "resources": [
+   {
+    "title": "MongoDB Atlas Charts | Demo",
+    "channel": "MongoDB",
+    "url": "https://www.youtube.com/watch?v=fsFxH8caUWM"
+   }
+  ],
   "level": 3,
   "base": "p1-l2",
   "auto": true
@@ -469,7 +703,13 @@
    "c01",
    "c04"
   ],
-  "resources": [{"title":"AI for Everyone by Andrew Ng","channel":"DeepLearningAI","url":"https://www.youtube.com/watch?v=JPcx9qHzzgk"}],
+  "resources": [
+   {
+    "title": "AI for Everyone by Andrew Ng",
+    "channel": "DeepLearningAI",
+    "url": "https://www.youtube.com/watch?v=JPcx9qHzzgk"
+   }
+  ],
   "level": 3,
   "base": "p2-l2",
   "auto": true
@@ -484,7 +724,13 @@
    "c08",
    "c13"
   ],
-  "resources": [{"title":"CS50x - Lecture 8 - HTML, CSS, JavaScript","channel":"CS50","url":"https://www.youtube.com/watch?v=yYst7puZXjw"}],
+  "resources": [
+   {
+    "title": "CS50x - Lecture 8 - HTML, CSS, JavaScript",
+    "channel": "CS50",
+    "url": "https://www.youtube.com/watch?v=yYst7puZXjw"
+   }
+  ],
   "level": 3,
   "base": "p3-l2",
   "auto": true
@@ -497,9 +743,51 @@
    "c12",
    "c31"
   ],
-  "resources": [{"title":"A Guide to Investment Banking | The Tab | J.P. Morgan","channel":"jpmorgan","url":"https://www.youtube.com/watch?v=LWIvYkIKczQ"}],
+  "resources": [
+   {
+    "title": "A Guide to Investment Banking | The Tab | J.P. Morgan",
+    "channel": "jpmorgan",
+    "url": "https://www.youtube.com/watch?v=LWIvYkIKczQ"
+   }
+  ],
   "level": 2,
   "base": "auto-c12",
+  "auto": true
+ },
+ {
+  "id": "auto-c13-l2",
+  "title": "Coding mini-project: CS50 (Harvard) (Level 2)",
+  "summary": "Harder version. Build a small working program or web page using what you learned in CS50 (Harvard), and publish the code. Then extend it using Python Essentials 1, and document your design choices.",
+  "requires": [
+   "c13",
+   "c08"
+  ],
+  "level": 2,
+  "base": "auto-c13",
+  "auto": true
+ },
+ {
+  "id": "auto-c22-l2",
+  "title": "Security mini-project: SONiC Essentials by NVIDIA (Level 2)",
+  "summary": "Harder version. Audit a small setup, such as a home network, using what you learned in SONiC Essentials by NVIDIA, and write a plain-language checklist. Then extend it using Cisco Networking Academy, and document your design choices.",
+  "requires": [
+   "c22",
+   "c16"
+  ],
+  "level": 2,
+  "base": "auto-c22",
+  "auto": true
+ },
+ {
+  "id": "auto-c28-l2",
+  "title": "Cloud mini-project: Introduction to Generative AI: Art of the Possible (Level 2)",
+  "summary": "Harder version. Design a simple cloud architecture for a small app using what you learned in Introduction to Generative AI: Art of the Possible, and explain your choices. Then extend it using Microsoft Azure Fundamentals (AZ-900) learning paths, and document your design choices.",
+  "requires": [
+   "c28",
+   "c32"
+  ],
+  "level": 2,
+  "base": "auto-c28",
   "auto": true
  }
 ]
