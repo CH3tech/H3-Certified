@@ -1,6 +1,7 @@
 import { cfg } from "./firebase-config.js";
 import { assertContentAllowed } from "./content-moderation.js";
 import { getResumeMatches } from "./resume-matching.js";
+import { PORTFOLIO_STORAGE_URL } from "./portfolio-storage-config.js";
 const REPO = "YOUR-USERNAME/YOUR-REPO"; // set after creating your GitHub repo
 const B = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = i => document.getElementById(i);
@@ -10,6 +11,7 @@ const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
 const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
 const PER = 15; let pageHome = 1, pageLib = 1, REVLOADED = {}, PRLOADED = false, POSTSLOADED = false, POSTS_CURSOR = null, POSTS_HAS_MORE = true, POSTS_LOADING = false, POSTS_REFRESH_AFTER_LOAD = false, POSTS_ERROR = "", PORTFOLIO_PROFILE_ROUTE = "", PORTFOLIO_PROFILE_STATE = null, PORTFOLIO_COMMENTS = {}, PORTFOLIO_COMMENT_OPEN = {}, portfolioDraft = null, portfolioForm = null, ADMIN_ROLE = "", ADMIN_ACCESS_LOADED = false, ADMIN_ACCESS_ERROR = "", ADMIN_ROLES_ERROR = "", ADMIN_REPORTS_ERROR = "", ADMIN_ROLES_LOADING = false, ADMIN_REPORTS_LOADING = false, SITE_SETTINGS = null, SITE_SETTINGS_LOADED = false, SITE_SETTINGS_ERROR = "", SITE_UPDATES = [], SITE_UPDATES_LOADED = false, SITE_UPDATES_ERROR = "", ADMIN_ASSIGNED_ROLES = null, ADMIN_REPORTS = null, ADMIN_EDITING_UPDATE = null, sortBy = "default", RES = null, RESLOADED = false, PR = {}, POSTS = [], JOBS = null, PRJ = null, courses = [], user = null, mine = {}, revs = {}, F = null, view = "browse", cost = "all", q = "", cat = "All", open = {}, msg = "";
 let PORTFOLIO_LIKES = {};
+const PORTFOLIO_OBJECT_URLS = new Set();
 const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
 const rs = c => { const L = revs[c.id] || []; return L.length ? { n: L.length, m: L.reduce((s, r) => s + r.rating, 0) / L.length } : null };
 const ERR = { "invalid-credential": "Email or password is incorrect.", "email-already-in-use": "An account with that email already exists. Sign in instead.", "weak-password": "Use at least 6 characters.", "invalid-email": "Enter a valid email address.", "unauthorized-domain": "This site’s address isn’t authorized in Firebase yet (see FIREBASE_SETUP.md).", "operation-not-allowed": "This sign-in method is disabled in Firebase Authentication. Enable it under Sign-in method.", "popup-blocked": "Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.", "popup-closed-by-user": "The Google sign-in window closed before sign-in completed. Check the Firebase provider and authorized domain, then try again." };
@@ -478,7 +480,7 @@ function portfolio(a) {
     }
   }
   if (PORTFOLIO_CREATE_MODE) {
-    a.appendChild(mk("p", "note", "Add a title, description, and at least one project photo. Videos and build instructions are optional."));
+    a.appendChild(mk("p", "note", "Share a project with a title and description. Photo, video, and file uploads are an unreleased feature and are not available yet."));
     const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
     if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
       f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
@@ -486,7 +488,7 @@ function portfolio(a) {
     else {
       f.appendChild(mk("h3", null, "Share a project"));
       const draft = portfolioDraft || {};
-      if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification saved in your account. The published post will credit the source."));
+      if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied. The published post will credit the source."));
       const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
       const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
       ps.value = draft.projectId || "";
@@ -503,23 +505,19 @@ function portfolio(a) {
         : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
       const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
       const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
-      const files = mk("input"); files.type = "file"; files.multiple = true; files.required = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos (at least one required) and optional videos");
-      const limits = mk("p", "note", "Upload at least one photo to show your project. Add up to 5 photos or videos total. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
+      const uploadNotice = mk("p", "note", "Photo, video, and file uploads are an unreleased feature. You can publish this post without media.");
       const status = mk("p", "note"); status.setAttribute("role", "status");
-      const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins, files];
-      portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
-      [ti, ps, certificationSelect, certificationNote, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
+      const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins];
+      portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins };
+      [ti, ps, certificationSelect, certificationNote, ta, ins, uploadNotice, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
       b.onclick = async () => {
-        const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
+        const steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
         if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
         if (!ta.value.trim()) { status.textContent = "Add a project description."; ta.focus(); return }
         if (steps.length > 30 || steps.some(step => step.length > 300)) { status.textContent = "Use no more than 30 instruction lines, with at most 300 characters per line."; ins.focus(); return }
-        try { validatePortfolioFiles(selected); assertContentAllowed(selected.map(file => file.name)) } catch (error) { status.textContent = error.message; files.focus(); return }
         b.disabled = true; fields.forEach(field => { field.disabled = true });
         try {
-          await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
-            status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
-          }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
+          await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), [], () => {}, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
           portfolioDraft = null;
           if (PORTFOLIO_CREATE_MODE) location.hash = "portfolio";
         } catch (error) {
@@ -692,19 +690,61 @@ function renderPortfolioMedia(card, post) {
   files.forEach((file, index) => {
     if (!file || typeof file.path !== "string" || !file.path.startsWith(prefix) || typeof file.type !== "string") return;
     const isImage = /^image\/(jpeg|png|webp|gif)$/.test(file.type), isVideo = /^video\/(mp4|webm|quicktime)$/.test(file.type);
-    if (!isImage && !isVideo) return;
+    const isDownload = PORTFOLIO_DOWNLOAD_TYPES.has(file.type);
+    if (!isImage && !isVideo && !isDownload) return;
+    const holder = mk("div", "portfolio-media-item");
+    card.appendChild(holder);
+    if (isDownload && file.provider === "r2") {
+      const fileName = typeof file.name === "string" && file.name ? file.name : "Download project file";
+      const button = mk("button", "btn alt", "Download " + fileName), status = mk("p", "note");
+      button.type = "button"; status.setAttribute("role", "status");
+      if (Number.isFinite(file.size) && file.size > 0) status.textContent = Math.max(1, Math.ceil(file.size / 1024)) + " KB";
+      button.onclick = async () => {
+        button.disabled = true; status.textContent = "Preparing a secure download…";
+        try {
+          const url = await loadR2PortfolioMedia(post, file), link = document.createElement("a");
+          link.href = url; link.download = fileName; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove();
+          setTimeout(() => releasePortfolioObjectUrl(url), 60_000);
+          status.textContent = "Your download is starting.";
+        } catch (error) {
+          status.textContent = "Could not prepare download: " + error.message;
+        } finally { button.disabled = false }
+      };
+      holder.appendChild(button); holder.appendChild(status); return;
+    }
+    if (!isImage && !isVideo) {
+      holder.appendChild(mk("p", "note", "This download is not available in the current storage format."));
+      return;
+    }
     const displayName = (isImage ? "Project photo " : "Project video ") + (index + 1);
-    const holder = mk("div", "portfolio-media-item"), status = mk("p", "note", "Loading " + displayName + "…");
-    holder.appendChild(status); card.appendChild(holder);
-    F.st.getDownloadURL(F.st.ref(F.storage, file.path)).then(url => {
-      if (!holder.isConnected) return;
+    const status = mk("p", "note");
+    holder.appendChild(status);
+    const attachMedia = url => {
+      if (!holder.isConnected) { releasePortfolioObjectUrl(url); return }
       status.remove();
       const media = isImage ? mk("img") : mk("video");
       if (isImage) media.alt = displayName;
       else { media.controls = true; media.preload = "metadata"; media.setAttribute("aria-label", displayName) }
       media.src = url; holder.appendChild(media);
       holder.appendChild(mk("div", "meta", displayName));
-    }).catch(error => {
+    };
+    if (file.provider === "r2" && isVideo) {
+      const button = mk("button", "btn alt", "Load video");
+      button.type = "button"; status.textContent = "Select Load video to retrieve this file from private storage.";
+      button.onclick = async () => {
+        button.disabled = true; status.textContent = "Loading " + displayName + "…";
+        try { attachMedia(await loadR2PortfolioMedia(post, file)) }
+        catch (error) {
+          if (holder.isConnected) { status.textContent = "Could not load " + (file.name || "project media") + ": " + error.message; button.disabled = false }
+        }
+      };
+      holder.appendChild(button);
+      return;
+    }
+    const load = file.provider === "r2"
+      ? loadR2PortfolioMedia(post, file)
+      : F.st.getDownloadURL(F.st.ref(F.storage, file.path));
+    load.then(attachMedia).catch(error => {
       if (holder.isConnected) status.textContent = "Could not load " + (file.name || "project media") + ": " + error.message;
     });
   });
@@ -1001,23 +1041,112 @@ async function claimName(name, u) {
 async function loadPR() { try { const { getDocs, collection, query, limit } = F.fs; const s = await getDocs(query(collection(F.db, "projectRatings"), limit(200))); PR = {}; s.forEach(d => { const r = d.data(); (PR[r.projectId] = PR[r.projectId] || []).push(r) }); render() } catch (e) { msg = "Couldn’t load project ratings: " + e.message; render() } }
 async function ratePrj(id, u, d) { try { await F.fs.setDoc(F.fs.doc(F.db, "projectRatings", id + "_" + user.uid), { projectId: id, uid: user.uid, usefulness: +u, difficulty: +d, updated: Date.now() }); msg = "Rating saved."; await loadPR() } catch (e) { msg = "Couldn’t save rating: " + e.message; render() } }
 const PORTFOLIO_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]), PORTFOLIO_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
+const PORTFOLIO_DOWNLOAD_MIME = new Map([
+  ["pdf", "application/pdf"], ["zip", "application/zip"], ["txt", "text/plain"],
+  ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+]);
+const PORTFOLIO_DOWNLOAD_TYPES = new Set(PORTFOLIO_DOWNLOAD_MIME.values());
+const PORTFOLIO_MIME_BY_EXTENSION = new Map([
+  ["jpg", "image/jpeg"], ["jpeg", "image/jpeg"], ["png", "image/png"], ["webp", "image/webp"], ["gif", "image/gif"],
+  ["mp4", "video/mp4"], ["webm", "video/webm"], ["mov", "video/quicktime"],
+  ...PORTFOLIO_DOWNLOAD_MIME
+]);
+function portfolioFileType(file) {
+  const extension = String(file.name || "").split(".").pop().toLowerCase(), type = PORTFOLIO_MIME_BY_EXTENSION.get(extension);
+  if (!type || (file.type && file.type !== type && !PORTFOLIO_DOWNLOAD_MIME.has(extension))) {
+    throw new Error(file.name + " is not a supported file. Use JPG, PNG, WebP, GIF, MP4, WebM, MOV, PDF, ZIP, TXT, or DOCX.");
+  }
+  return type;
+}
 function validatePortfolioFiles(files) {
-  if (files.length > 5) throw new Error("Choose no more than 5 photos or videos.");
-  if (!files.some(file => PORTFOLIO_IMAGE_TYPES.has(file.type))) throw new Error("Add at least one project photo (JPG, PNG, WebP, or GIF).");
+  if (files.length > 5) throw new Error("Choose no more than 5 photos, videos, or download files.");
+  const types = files.map(portfolioFileType);
+  if (files.length && !types.some(type => PORTFOLIO_IMAGE_TYPES.has(type) || PORTFOLIO_DOWNLOAD_TYPES.has(type))) {
+    throw new Error("Add at least one project photo or downloadable file (PDF, ZIP, TXT, or DOCX).");
+  }
   files.forEach(file => {
+    const type = portfolioFileType(file);
     if (!file.size) throw new Error(file.name + " is empty.");
-    if (PORTFOLIO_IMAGE_TYPES.has(file.type)) {
+    if (PORTFOLIO_IMAGE_TYPES.has(type)) {
       if (file.size > 10 * 1024 * 1024) throw new Error(file.name + " is larger than the 10 MB image limit.");
-    } else if (PORTFOLIO_VIDEO_TYPES.has(file.type)) {
+    } else if (PORTFOLIO_VIDEO_TYPES.has(type)) {
       if (file.size > 50 * 1024 * 1024) throw new Error(file.name + " is larger than the 50 MB video limit.");
-    } else throw new Error(file.name + " is not a supported photo or video. Use JPG, PNG, WebP, GIF, MP4, WebM, or MOV.");
+    } else if (PORTFOLIO_DOWNLOAD_TYPES.has(type)) {
+      if (file.size > 25 * 1024 * 1024) throw new Error(file.name + " is larger than the 25 MB download limit.");
+    }
   });
 }
-function uploadPortfolioFile(ref, file, onProgress, index) {
-  return new Promise((resolve, reject) => {
-    const task = F.st.uploadBytesResumable(ref, file, { contentType: file.type });
-    task.on("state_changed", snapshot => onProgress(index, snapshot.bytesTransferred / snapshot.totalBytes), reject, () => resolve(task.snapshot.ref));
+function uploadPortfolioFile(postId, file, type, onProgress, index) {
+  return user.getIdToken().then(token => new Promise((resolve, reject) => {
+    const slot = String(index + 1).padStart(2, "0"), endpoint = PORTFOLIO_STORAGE_URL.replace(/\/+$/, "");
+    const request = new XMLHttpRequest();
+    request.open("POST", endpoint + "/upload/" + encodeURIComponent(postId) + "/" + slot);
+    request.timeout = 5 * 60 * 1000;
+    request.setRequestHeader("Authorization", "Bearer " + token);
+    request.setRequestHeader("Content-Type", type);
+    request.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+    request.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(index, event.loaded / event.total);
+    };
+    request.onload = () => {
+      let result;
+      try { result = JSON.parse(request.responseText) }
+      catch { reject(new Error("The portfolio storage service returned an unreadable response.")); return }
+      if (request.status < 200 || request.status >= 300) { reject(new Error(result.error || "File upload failed (HTTP " + request.status + ").")); return }
+      const expectedPath = "portfolio/" + user.uid + "/" + postId + "/" + slot + "-media";
+      if (!result || result.provider !== "r2" || result.path !== expectedPath || result.type !== type
+        || typeof result.name !== "string" || result.size !== file.size) {
+        reject(new Error("The portfolio storage service returned invalid file details.")); return;
+      }
+      resolve(result);
+    };
+    request.onerror = () => reject(new Error("Could not reach the portfolio storage service. Check the Worker URL and allowed site origins."));
+    request.ontimeout = () => reject(new Error("The file upload timed out. Try again with a smaller file."));
+    request.send(file);
+  }));
+}
+async function portfolioStorageRequest(method, path) {
+  if (!PORTFOLIO_STORAGE_URL) throw new Error("Portfolio file storage is not configured.");
+  if (!user) throw new Error("Sign in to access portfolio files.");
+  const token = await user.getIdToken();
+  const response = await fetch(PORTFOLIO_STORAGE_URL.replace(/\/+$/, "") + path, {
+    method,
+    headers: { "Authorization": "Bearer " + token }
   });
+  if (!response.ok) {
+    let message = "Portfolio file request failed (HTTP " + response.status + ").";
+    if ((response.headers.get("Content-Type") || "").includes("application/json")) {
+      const result = await response.json();
+      if (result && result.error) message = result.error;
+    }
+    throw new Error(message);
+  }
+  return response;
+}
+function releasePortfolioObjectUrl(url) {
+  if (!PORTFOLIO_OBJECT_URLS.has(url)) return;
+  URL.revokeObjectURL(url); PORTFOLIO_OBJECT_URLS.delete(url);
+}
+async function loadR2PortfolioMedia(post, file) {
+  const slot = portfolioMediaSlot(file, post);
+  const response = await portfolioStorageRequest("GET", "/media/" + encodeURIComponent(post.uid) + "/" + encodeURIComponent(post.id) + "/" + slot);
+  const contentType = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== file.type) throw new Error("The portfolio storage service returned an unexpected file type.");
+  const url = URL.createObjectURL(await response.blob());
+  PORTFOLIO_OBJECT_URLS.add(url);
+  return url;
+}
+function portfolioMediaSlot(file, post) {
+  const prefix = "portfolio/" + post.uid + "/" + post.id + "/";
+  if (typeof file.path !== "string" || !file.path.startsWith(prefix)) throw new Error("This portfolio file reference is invalid.");
+  const slot = file.path.slice(prefix.length).replace(/-media$/, "");
+  if (!/^0[1-5]$/.test(slot)) throw new Error("This portfolio file reference is invalid.");
+  return slot;
+}
+async function removeR2PortfolioMedia(path, ownerUid, postId) {
+  const slot = path.slice(("portfolio/" + ownerUid + "/" + postId + "/").length).replace(/-media$/, "");
+  if (!/^0[1-5]$/.test(slot)) throw new Error("This portfolio file reference is invalid.");
+  await portfolioStorageRequest("DELETE", "/remove/" + encodeURIComponent(ownerUid) + "/" + encodeURIComponent(postId) + "/" + slot);
 }
 async function loadPosts(reset) {
   if (!F || !user) return;
@@ -1094,6 +1223,7 @@ async function deletePortfolioComment(postId, commentId) {
 }
 async function publish(title, projectId, certificationId, body, instructions, files, onProgress, copiedFrom) {
   if (!title || !body) throw new Error("Add a project title and description.");
+  if (files.length) throw new Error("Photo, video, and file uploads are an unreleased feature. Publish without media for now.");
   const certification = certificationId ? courses.find(course => {
     const progress = mine[course.id] || {};
     return course.id === certificationId && (progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed);
@@ -1104,9 +1234,10 @@ async function publish(title, projectId, certificationId, body, instructions, fi
   const postRef = F.fs.doc(F.fs.collection(F.db, "portfolio")), uploaded = [], media = [];
   try {
     for (let i = 0; i < files.length; i++) {
-      const file = files[i], path = "portfolio/" + user.uid + "/" + postRef.id + "/" + String(i + 1).padStart(2, "0") + "-media";
-      const ref = F.st.ref(F.storage, path), completedRef = await uploadPortfolioFile(ref, file, onProgress, i);
-      uploaded.push(completedRef); media.push({ path, type: file.type });
+      const file = files[i], type = portfolioFileType(file);
+      const uploadedFile = await uploadPortfolioFile(postRef.id, file, type, onProgress, i);
+      uploaded.push(uploadedFile);
+      media.push({ path: uploadedFile.path, type, provider: "r2", name: uploadedFile.name, size: uploadedFile.size });
     }
     const post = { uid: user.uid, name: (user.displayName || "member").slice(0, 60), title, body, projectId, instructions, media, created: Date.now() };
     if (certification) {
@@ -1117,7 +1248,7 @@ async function publish(title, projectId, certificationId, body, instructions, fi
     if (copiedFrom) { post.copiedFrom = copiedFrom.id; post.copiedFromName = copiedFrom.name }
     await F.fs.setDoc(postRef, post);
   } catch (error) {
-    const cleanup = await Promise.allSettled(uploaded.map(ref => F.st.deleteObject(ref))), failedCleanup = cleanup.find(result => result.status === "rejected");
+    const cleanup = await Promise.allSettled(uploaded.map(file => removeR2PortfolioMedia(file.path, user.uid, postRef.id))), failedCleanup = cleanup.find(result => result.status === "rejected");
     if (failedCleanup) throw new Error(error.message + " Some uploaded files could not be removed: " + failedCleanup.reason.message);
     throw error;
   }
@@ -1127,9 +1258,12 @@ async function publish(title, projectId, certificationId, body, instructions, fi
 async function delPost(id, media, postUid, throwOnError) {
   try {
     const prefix = "portfolio/" + (postUid || user.uid) + "/" + id + "/";
-    const paths = Array.isArray(media) ? media.filter(file => file && typeof file.path === "string" && file.path.startsWith(prefix)).map(file => file.path) : [];
-    await Promise.all(paths.map(async path => {
-      try { await F.st.deleteObject(F.st.ref(F.storage, path)) }
+    const files = Array.isArray(media) ? media.filter(file => file && typeof file.path === "string" && file.path.startsWith(prefix)) : [];
+    await Promise.all(files.map(async file => {
+      try {
+        if (file.provider === "r2") await removeR2PortfolioMedia(file.path, postUid || user.uid, id);
+        else await F.st.deleteObject(F.st.ref(F.storage, file.path));
+      }
       catch (error) { if (error.code !== "storage/object-not-found") throw error }
     }));
     const comments = await F.fs.getDocs(F.fs.collection(F.db, "portfolio", id, "comments"));
@@ -1655,6 +1789,8 @@ function visitNavRoute(target) {
   if (location.hash === hash) render(); else location.hash = hash;
 }
 function render() {
+  PORTFOLIO_OBJECT_URLS.forEach(url => URL.revokeObjectURL(url));
+  PORTFOLIO_OBJECT_URLS.clear();
   const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route), portfolioCreateRoute = route === "portfolio-create";
   PORTFOLIO_CREATE_MODE = portfolioCreateRoute;
   PORTFOLIO_PROFILE_ROUTE = portfolioRoute ? portfolioRoute[1].toLowerCase() : "";

@@ -82,9 +82,10 @@ service cloud.firestore {
     }
     function validMediaItem(item, uid, pid) {
       return item is map
-        && item.keys().hasOnly(['path', 'type'])
+        && item.keys().hasOnly(['path', 'type', 'provider', 'name', 'size'])
         && item.type is string
-        && item.type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime']
+        && item.type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime',
+          'application/pdf', 'application/zip', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
         && item.path is string
         && item.path in [
           'portfolio/' + uid + '/' + pid + '/01-media',
@@ -92,20 +93,33 @@ service cloud.firestore {
           'portfolio/' + uid + '/' + pid + '/03-media',
           'portfolio/' + uid + '/' + pid + '/04-media',
           'portfolio/' + uid + '/' + pid + '/05-media'
-        ];
+        ]
+        && (!('provider' in item) || item.provider == 'r2')
+        && (!('name' in item) || (item.name is string && item.name.size() > 0 && item.name.size() <= 120 && safeText(item.name)))
+        && (!('size' in item) || (item.size is int && item.size > 0 && item.size <= 52428800))
+        && (!('provider' in item) || ('name' in item && 'size' in item))
+        && (!(item.type in ['application/pdf', 'application/zip', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+          || ('provider' in item && item.provider == 'r2' && 'name' in item && 'size' in item && item.size <= 26214400))
+        && (!(item.type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+          || !('size' in item) || item.size <= 10485760);
+    }
+    function canBePortfolioMediaAlone(item) {
+      return item.type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif',
+        'application/pdf', 'application/zip', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     }
     function validPortfolioMedia(data, uid, pid) {
-      return 'media' in data && data.media is list && data.media.size() > 0 && data.media.size() <= 5
+      return !('media' in data) || (data.media is list && data.media.size() <= 5
         && (data.media.size() < 1 || validMediaItem(data.media[0], uid, pid))
         && (data.media.size() < 2 || validMediaItem(data.media[1], uid, pid))
         && (data.media.size() < 3 || validMediaItem(data.media[2], uid, pid))
         && (data.media.size() < 4 || validMediaItem(data.media[3], uid, pid))
         && (data.media.size() < 5 || validMediaItem(data.media[4], uid, pid))
-        && ((data.media.size() > 0 && data.media[0].type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-          || (data.media.size() > 1 && data.media[1].type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-          || (data.media.size() > 2 && data.media[2].type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-          || (data.media.size() > 3 && data.media[3].type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-          || (data.media.size() > 4 && data.media[4].type in ['image/jpeg', 'image/png', 'image/webp', 'image/gif']));
+        && (data.media.size() == 0
+          || (data.media.size() > 0 && canBePortfolioMediaAlone(data.media[0]))
+          || (data.media.size() > 1 && canBePortfolioMediaAlone(data.media[1]))
+          || (data.media.size() > 2 && canBePortfolioMediaAlone(data.media[2]))
+          || (data.media.size() > 3 && canBePortfolioMediaAlone(data.media[3]))
+          || (data.media.size() > 4 && canBePortfolioMediaAlone(data.media[4]))));
     }
     match /users/{uid}/programs/{pid} {
       allow read: if request.auth != null && request.auth.uid == uid && siteOpen();

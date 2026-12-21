@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.14.0",
+    "publishedAt": "2026-12-21T23:14:11+09:00",
+    "title": "Text-only Portfolio posts",
+    "body": "You can now publish Portfolio posts without photos or files. Photo, video, and file uploads are marked as an unreleased feature and are not available yet."
+  },
+  {
     "version": "1.13.0",
     "publishedAt": "2026-12-21T21:48:12+09:00",
     "title": "Personalized job and internship suggestions",
