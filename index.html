@@ -142,6 +142,9 @@ body.policy-required{overflow:hidden}
 .policy-dialog .btn:disabled{opacity:.55;cursor:not-allowed}
 .rev{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.r{margin:8px 0}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.item input{width:22px;height:22px;accent-color:var(--ok)}
+.program-status-select{width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx);font:inherit}
+.account-status-select{width:auto;min-width:155px;max-width:45%}
+@media(max-width:520px){.item.account-program-status{align-items:stretch;flex-direction:column}.account-status-select{width:100%;max-width:none}}
 #msg{margin:0 0 10px;color:var(--warn);font-weight:600}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 footer{margin-top:40px}
 #bounce3d{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;transition:opacity .2s}#bounce3d canvas{display:block}

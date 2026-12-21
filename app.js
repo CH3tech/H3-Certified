@@ -598,6 +598,23 @@ function pager(a, total, cur, go) {
   btn("Next ›", cur + 1, cur === pages, false, "Next page");
   a.appendChild(bar); a.appendChild(mk("p", "note", pageInfo(total, cur))).style.textAlign = "center";
 }
+function programStatus(m) {
+  return m.completed || m.status === "completed" ? "completed" : m.status === "progress" ? "progress" : "saved";
+}
+function setProgramStatus(id, status) {
+  const m = mine[id] || {};
+  return put(id, { status, completed: status === "completed", completedAt: status === "completed" ? (m.completedAt || Date.now()) : null });
+}
+function programStatusSelect(course, accountView) {
+  const select = mk("select", "program-status-select" + (accountView ? " account-status-select" : ""));
+  select.setAttribute("aria-label", "Status for " + course.title);
+  [["saved", "Saved"], ["progress", "In progress"], ["completed", "Completed"]].forEach(([value, label]) => {
+    const option = mk("option", null, label); option.value = value; select.appendChild(option);
+  });
+  select.value = programStatus(mine[course.id] || {});
+  select.onchange = () => setProgramStatus(course.id, select.value);
+  return select;
+}
 function library(a) {
   a.appendChild(mk("h2", null, "My library"));
   if (!user) { a.appendChild(mk("p", "note", "Sign in to save programs and build your library.")); const b = mk("button", "btn", "Sign in"); b.onclick = () => { location.hash = "account" }; a.appendChild(b); return }
@@ -606,10 +623,7 @@ function library(a) {
   const lp = Math.max(1, Math.ceil(L.length / PER)); if (pageLib > lp) pageLib = lp; if (L.length > PER) a.appendChild(mk("p", "note", pageInfo(L.length, pageLib)));
   L.slice((pageLib - 1) * PER, pageLib * PER).forEach(c => {
     a.appendChild(card(c)); const m = mine[c.id] || {}, w = mk("div", "box"); w.style.marginTop = "-6px";
-    const st = mk("select"); st.setAttribute("aria-label", "Status for " + c.title); st.style.cssText = "width:100%;padding:8px;border:2px solid var(--bd);background:var(--field);color:var(--tx)";
-    [["saved", "Saved"], ["progress", "In progress"], ["completed", "Completed"]].forEach(([v, t]) => { const o = mk("option", null, t); o.value = v; st.appendChild(o) });
-    st.value = m.completed ? "completed" : (m.status === "progress" ? "progress" : "saved");
-    st.onchange = () => put(c.id, { status: st.value, completed: st.value === "completed", completedAt: st.value === "completed" ? (m.completedAt || Date.now()) : null });
+    const st = programStatusSelect(c, false);
     const dt = mk("input"); dt.type = "date"; dt.value = m.target || ""; dt.setAttribute("aria-label", "Target date for " + c.title); dt.style.marginTop = "8px"; dt.onchange = () => put(c.id, { target: dt.value });
     const nt = mk("textarea"); nt.rows = 3; nt.maxLength = 1000; nt.placeholder = "Personal notes about this program"; nt.value = m.note || ""; nt.setAttribute("aria-label", "Personal notes for " + c.title); nt.style.marginTop = "8px"; nt.onchange = () => put(c.id, { note: nt.value.trim() });
     const ns = mk("textarea"); ns.rows = 3; ns.maxLength = 1000; ns.placeholder = "Next steps or things to look into"; ns.value = m.nextSteps || ""; ns.setAttribute("aria-label", "Next steps for " + c.title); ns.style.marginTop = "8px"; ns.onchange = () => put(c.id, { nextSteps: ns.value.trim() });
@@ -1200,11 +1214,16 @@ function account(a) {
     a.appendChild(mk("h2", null, user.displayName || "Your account")); a.appendChild(mk("p", "note", user.email || "")); const ni = mk("input"); ni.value = user.displayName || ""; ni.placeholder = "Username (3–20 letters, numbers, _)"; ni.maxLength = 20; ni.setAttribute("aria-label", "Username"); const nb = mk("button", "btn alt", "Save username"); nb.style.marginTop = "8px";
     nb.onclick = async () => { const n = ni.value.trim(); if (!uok(n)) { msg = "Usernames are 3–20 letters, numbers or underscores."; render(); return } try { await claimName(n, user); msg = "Username saved." } catch (e) { msg = e.message || "Couldn’t save username." } render() };
     if (!(mine.profile && mine.profile.usernameKey)) a.appendChild(mk("p", "note", "Pick a unique username. You need one to publish in the Portfolio.")); a.appendChild(ni); a.appendChild(nb); photoBox(a); resumeBox(a); exportBox(a);
-    const L = courses.filter(c => (mine[c.id] || {}).saved), n = L.filter(c => mine[c.id].completed).length;
-    a.appendChild(mk("p", null, n + " of " + L.length + " saved programs completed.")); a.appendChild(mk("h2", null, "Mark programs you’ve completed"));
+    const L = courses.filter(c => (mine[c.id] || {}).saved), n = L.filter(c => programStatus(mine[c.id] || {}) === "completed").length;
+    a.appendChild(mk("p", null, n + " of " + L.length + " saved programs completed.")); a.appendChild(mk("h2", null, "Program status"));
+    a.appendChild(mk("p", "note", "Change a program’s status here or in My library; both views stay in sync."));
     if (!L.length) a.appendChild(mk("p", "note", "Add programs to your library first."));
-    L.forEach(c => { const m = mine[c.id], d = mk("label", "item"), cb = mk("input"); cb.type = "checkbox"; cb.checked = !!m.completed; cb.onchange = () => put(c.id, { completed: cb.checked, completedAt: cb.checked ? Date.now() : null });
-      const t = mk("span", null, c.title + (m.completed && m.completedAt ? " – completed " + new Date(m.completedAt).toLocaleDateString() : "")); d.appendChild(cb); d.appendChild(t); a.appendChild(d) });
+    L.forEach(c => {
+      const m = mine[c.id] || {}, row = mk("div", "item account-program-status"), title = mk("span", null, c.title);
+      title.style.flex = "1";
+      if (programStatus(m) === "completed" && m.completedAt) title.appendChild(document.createTextNode(" – completed " + new Date(m.completedAt).toLocaleDateString()));
+      row.appendChild(title); row.appendChild(programStatusSelect(c, true)); a.appendChild(row);
+    });
     a.appendChild(mk("h2", null, "My projects")); const mp = (PRJ || []).filter(p => { const q = mine["proj_" + p.id] || {}; return q.assigned || q.projectDone }); if (!mp.length) a.appendChild(mk("p", "note", "None yet. Add one from the Projects tab."));
     mp.forEach(p => { const q = mine["proj_" + p.id], r = mk("div", "item"), t = mk("span", null, p.title + (q.projectDone ? " (completed)" : " (in progress)")); t.style.flex = "1"; const u = mk("button", "lnk", "Unassign"); u.onclick = () => put("proj_" + p.id, { assigned: false, projectDone: false, projectDoneAt: null }); r.appendChild(t); r.appendChild(u); a.appendChild(r) });
     dangerBox(a); const o = mk("button", "btn alt", "Sign out"); o.style.marginTop = "16px"; o.onclick = () => F.au.signOut(F.auth); a.appendChild(o); return;
