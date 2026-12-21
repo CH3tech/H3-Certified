@@ -104,8 +104,11 @@ service cloud.firestore {
     }
     match /users/{uid}/programs/{pid} {
       allow read: if request.auth != null && request.auth.uid == uid && siteOpen();
-      allow create, update: if request.auth != null && request.auth.uid == uid && siteOpen()
+      allow create: if request.auth != null && request.auth.uid == uid && siteOpen()
         && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
+        && safeProgramData(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == uid && siteOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
         && safeProgramData(request.resource.data);
       allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
     }

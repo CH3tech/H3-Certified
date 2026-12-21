@@ -237,7 +237,21 @@ function nextUpdateVersion() { return SITE_UPDATES.reduce((highest, item) => Mat
 function updateDateTime(timestamp) { return timestamp ? new Date(timestamp).toLocaleString() : "Date unavailable" }
 async function loadMine() { if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) return; try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
 async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
-async function put(id, p) { try { assertContentAllowed(Object.entries(p).filter(([key]) => key !== "photo" && key !== "policyConsent").map(([, value]) => value)); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true }); mine[id] = Object.assign(mine[id] || {}, p) } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function put(id, p) {
+  try {
+    assertContentAllowed(Object.entries(p).filter(([key]) => key !== "photo" && key !== "policyConsent").map(([, value]) => value));
+    await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "programs", id), p, { merge: true });
+    mine[id] = Object.assign(mine[id] || {}, p);
+    if (msg.startsWith("Couldn’t save:")) msg = "";
+    render();
+    return true;
+  } catch (e) {
+    msg = "Couldn’t save: " + e.message;
+    const status = $("msg");
+    if (status) status.textContent = msg;
+    return false;
+  }
+}
 async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); assertContentAllowed(name, comment); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
 async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid)); await loadCourseRevs(id) } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
 function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md first."; render(); return true } if (!user) { msg = "Sign in or create an account first."; location.hash = "account"; render(); return true } return false }
@@ -612,7 +626,10 @@ function programStatusSelect(course, accountView) {
     const option = mk("option", null, label); option.value = value; select.appendChild(option);
   });
   select.value = programStatus(mine[course.id] || {});
-  select.onchange = () => setProgramStatus(course.id, select.value);
+  select.onchange = async () => {
+    const saved = await setProgramStatus(course.id, select.value);
+    if (!saved) select.value = programStatus(mine[course.id] || {});
+  };
   return select;
 }
 function library(a) {
