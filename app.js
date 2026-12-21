@@ -22,7 +22,7 @@ const POLICY_DOCS = [
 ];
 let policyInertElements = [], policyGateUid = null, COOKIE_CONSENT = null, COOKIE_CUSTOMIZING = false;
 let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
-let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false;
+let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false, UPDATE_SEARCH = "";
 let RESUME_MATCH_KEY = "", RESUME_MATCHING_FOR = "", RESUME_MATCHES = [], RESUME_MATCH_ERROR = "";
 let RESUME_MATCH_FILTER = "all";
 
@@ -590,14 +590,22 @@ function updates(a) {
   if (!RELEASE_NOTES_LOADED || (on && !SITE_UPDATES_LOADED)) { a.appendChild(mk("p", "note", "Loading updates…")); return }
   if (RELEASE_NOTES_ERROR) a.appendChild(mk("p", "note", RELEASE_NOTES_ERROR));
   if (on && SITE_UPDATES_ERROR) a.appendChild(mk("p", "note", SITE_UPDATES_ERROR));
-  const historyItems = publicUpdateHistory();
-  if (!historyItems.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
+  const search = mk("input"); search.type = "search"; search.id = "updateSearch"; search.placeholder = "Search updates"; search.value = UPDATE_SEARCH; search.setAttribute("aria-label", "Search updates"); search.style.marginTop = "8px";
+  search.oninput = () => {
+    UPDATE_SEARCH = search.value; UPDATE_HISTORY_PAGE = 1; UPDATE_HISTORY_OPEN = true; render();
+    const next = $("updateSearch"); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) }
+  };
+  a.appendChild(search);
+  const allItems = publicUpdateHistory(), query = UPDATE_SEARCH.trim().toLowerCase();
+  const historyItems = allItems.filter(item => !query || [item.title, item.body, item.version, item.name, updateVersionLabel(item), updateDateTime(item.created)].join(" ").toLowerCase().includes(query));
+  if (!allItems.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
+  if (!historyItems.length) { a.appendChild(mk("p", "note", "No updates match “" + UPDATE_SEARCH.trim() + "”.")); return }
   const pageSize = 10, pageCount = Math.ceil(historyItems.length / pageSize);
   UPDATE_HISTORY_PAGE = Math.min(UPDATE_HISTORY_PAGE, pageCount);
   const start = (UPDATE_HISTORY_PAGE - 1) * pageSize, pageItems = historyItems.slice(start, start + pageSize);
   const history = mk("details", "box update-history"); history.open = UPDATE_HISTORY_OPEN;
   history.addEventListener("toggle", () => { UPDATE_HISTORY_OPEN = history.open });
-  history.appendChild(mk("summary", null, "Update history — showing " + (start + 1) + "–" + (start + pageItems.length) + " of " + historyItems.length));
+  history.appendChild(mk("summary", null, "Update history — showing " + (start + 1) + "–" + (start + pageItems.length) + " of " + historyItems.length + (query ? " matching updates" : "")));
   pageItems.forEach(item => {
     const card = mk("article", "card"); card.appendChild(mk("h3", null, item.title));
     const revised = item.updated && item.updated !== item.created ? " • Revised " + updateDateTime(item.updated) : "";
