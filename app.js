@@ -2,10 +2,33 @@ import { cfg } from "./firebase-config.js";
 import { assertContentAllowed } from "./content-moderation.js";
 import { getResumeMatches } from "./resume-matching.js";
 import { PORTFOLIO_STORAGE_URL } from "./portfolio-storage-config.js";
+import { LANGUAGES, translate } from "./i18n.js";
 const REPO = "YOUR-USERNAME/YOUR-REPO"; // set after creating your GitHub repo
 const B = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = i => document.getElementById(i);
+let UI_LANGUAGE = "en";
+const ORIGINAL_TEXT_NODES = new WeakMap(), ORIGINAL_ATTRIBUTES = new WeakMap();
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e };
+function localizeDocument() {
+  document.documentElement.lang = UI_LANGUAGE;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!ORIGINAL_TEXT_NODES.has(node)) ORIGINAL_TEXT_NODES.set(node, node.nodeValue);
+    const original = ORIGINAL_TEXT_NODES.get(node), leading = original.match(/^\s*/)[0], trailing = original.match(/\s*$/)[0];
+    const text = original.slice(leading.length, original.length - trailing.length);
+    node.nodeValue = leading + translate(text, UI_LANGUAGE) + trailing;
+  }
+  document.querySelectorAll("[placeholder], [aria-label], [title]").forEach(element => {
+    let originals = ORIGINAL_ATTRIBUTES.get(element);
+    if (!originals) { originals = {}; ORIGINAL_ATTRIBUTES.set(element, originals) }
+    ["placeholder", "aria-label", "title"].forEach(name => {
+      if (!element.hasAttribute(name)) return;
+      if (!Object.prototype.hasOwnProperty.call(originals, name)) originals[name] = element.getAttribute(name);
+      element.setAttribute(name, translate(originals[name], UI_LANGUAGE));
+    });
+  });
+}
 const ok = u => typeof u === "string" && u.startsWith("https://");
 const on = !!(cfg && cfg.apiKey && !/^YOUR/.test(cfg.apiKey));
 const ADMIN_EMAIL = "h3.tech.inc@gmail.com";
@@ -169,7 +192,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; JOBS_SUGGESTION_FILTER = "all"; INTERNSHIPS_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; MY_SUPPORT_PAGE = 1; MY_SUPPORT_OPEN = false; SUPPORT_INBOX_PAGE = 1; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; UI_LANGUAGE = "en"; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; JOBS_SUGGESTION_FILTER = "all"; INTERNSHIPS_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; MY_SUPPORT_PAGE = 1; MY_SUPPORT_OPEN = false; SUPPORT_INBOX_PAGE = 1; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -249,8 +272,22 @@ function publicUpdateHistory() {
 }
 function updateVersionLabel(item) { return item.kind === "release" ? "Release v" + item.version : "Update v" + item.version }
 function nextUpdateVersion() { return SITE_UPDATES.reduce((highest, item) => Math.max(highest, Number.isInteger(item.version) ? item.version : 0), 0) + 1 }
-function updateDateTime(timestamp) { return timestamp ? new Date(timestamp).toLocaleString() : "Date unavailable" }
-async function loadMine() { if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) return; try { const s = await F.fs.getDocs(F.fs.collection(F.db, "users", user.uid, "programs")); s.forEach(d => mine[d.id] = d.data()) } catch (e) { msg = "Couldn’t load your library: " + e.message } }
+function updateDateTime(timestamp) { return timestamp ? new Date(timestamp).toLocaleString(UI_LANGUAGE) : "Date unavailable" }
+async function loadMine() {
+  if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) return;
+  const uid = user && user.uid;
+  if (!uid) return;
+  try {
+    const s = await F.fs.getDocs(F.fs.collection(F.db, "users", uid, "programs"));
+    if (!user || user.uid !== uid) return;
+    s.forEach(d => mine[d.id] = d.data());
+  } catch (e) {
+    if (user && user.uid === uid) msg = "Couldn’t load your library: " + e.message;
+  }
+  if (!user || user.uid !== uid) return;
+  const preferredLanguage = mine.profile && mine.profile.language;
+  UI_LANGUAGE = LANGUAGES.some(language => language.code === preferredLanguage) ? preferredLanguage : "en";
+}
 async function loadCourseRevs(id) { try { const { getDocs, collection, query, where, limit } = F.fs; const q = await getDocs(query(collection(F.db, "reviews"), where("courseId", "==", id), limit(50))); revs[id] = []; q.forEach(d => revs[id].push(d.data())); REVLOADED[id] = true; render() } catch (e) { msg = "Couldn’t load reviews: " + e.message; render() } }
 async function put(id, p) {
   try {
@@ -1405,7 +1442,7 @@ function resumeBox(a) {
 function exportBox(a) {
   const done = courses.filter(c => (mine[c.id] || {}).completed).sort((x, y) => (mine[x.id].completedAt || 0) - (mine[y.id].completedAt || 0)), bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Resume & LinkedIn export"));
   if (!done.length) { bx.appendChild(mk("p", "note", "Mark certificates as completed to build your list.")); a.appendChild(bx); return }
-  const fmt = t => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const fmt = t => new Date(t).toLocaleDateString(UI_LANGUAGE, { month: "short", year: "numeric" });
   const text = "Certifications\n" + done.map(c => "• " + c.title + " — " + c.provider + (mine[c.id].completedAt ? " (" + fmt(mine[c.id].completedAt) + ")" : "")).join("\n");
   const pre = mk("div", null, text); pre.style.cssText = "white-space:pre-wrap;font-size:.9rem;background:var(--soft);border:1px solid var(--line);padding:10px;margin:8px 0"; bx.appendChild(pre);
   const cp = mk("button", "btn alt", "Copy"); cp.onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(text); cp.textContent = "Copied" };
@@ -1726,9 +1763,45 @@ async function delAccount() {
   } catch (e) { msg = e.code === "auth/requires-recent-login" ? "Your data was deleted. For security, sign in again and press Delete once more to remove the login itself." : "Couldn’t delete everything: " + e.message }
   render();
 }
+function languagePreferenceBox(a) {
+  const box = mk("div", "box"); box.appendChild(mk("h3", null, "Language preferences"));
+  const label = mk("label", "sel"), labelText = mk("span", "sel-l", "Language"), select = mk("select");
+  select.id = "account-language"; select.setAttribute("aria-label", "Language");
+  LANGUAGES.forEach(language => {
+    const option = mk("option", null, language.name); option.value = language.code; select.appendChild(option);
+  });
+  select.value = UI_LANGUAGE;
+  select.onchange = () => saveLanguagePreference(select.value);
+  label.appendChild(labelText); label.appendChild(select); box.appendChild(label);
+  box.appendChild(mk("p", "note", "Choose your preferred interface language. Your choice is saved to your account."));
+  box.appendChild(mk("p", "note", "Five languages are available now. Navigation and core account controls are translated first; other languages and page translations will follow."));
+  a.appendChild(box);
+}
+async function saveLanguagePreference(language) {
+  if (!user || !F || !LANGUAGES.some(option => option.code === language)) {
+    msg = "Choose a supported language while signed in.";
+    render(); return;
+  }
+  const uid = user.uid, select = $("account-language"); if (select) select.disabled = true;
+  try {
+    await F.fs.setDoc(F.fs.doc(F.db, "users", uid, "programs", "profile"), { language }, { merge: true });
+    if (!user || user.uid !== uid) return;
+    mine.profile = Object.assign(mine.profile || {}, { language });
+    UI_LANGUAGE = language;
+    msg = "Language preference saved.";
+  } catch (error) {
+    if (user && user.uid === uid) msg = translate("Couldn’t save language preference", UI_LANGUAGE) + ": " + error.message;
+  } finally {
+    if (user && user.uid === uid) {
+      if (select) { select.disabled = false; if (UI_LANGUAGE !== language) select.value = UI_LANGUAGE }
+      const status = $("msg"); if (status) status.textContent = msg;
+      localizeDocument();
+    }
+  }
+}
 function account(a) {
   if (user) {
-    a.appendChild(mk("h2", null, user.displayName || "Your account")); a.appendChild(mk("p", "note", user.email || "")); const ni = mk("input"); ni.value = user.displayName || ""; ni.placeholder = "Username (3–20 letters, numbers, _)"; ni.maxLength = 20; ni.setAttribute("aria-label", "Username"); const nb = mk("button", "btn alt", "Save username"); nb.style.marginTop = "8px";
+    a.appendChild(mk("h2", null, user.displayName || "Your account")); a.appendChild(mk("p", "note", user.email || "")); languagePreferenceBox(a); const ni = mk("input"); ni.value = user.displayName || ""; ni.placeholder = "Username (3–20 letters, numbers, _)"; ni.maxLength = 20; ni.setAttribute("aria-label", "Username"); const nb = mk("button", "btn alt", "Save username"); nb.style.marginTop = "8px";
     nb.onclick = async () => { const n = ni.value.trim(); if (!uok(n)) { msg = "Usernames are 3–20 letters, numbers or underscores."; render(); return } try { await claimName(n, user); msg = "Username saved." } catch (e) { msg = e.message || "Couldn’t save username." } render() };
     if (!(mine.profile && mine.profile.usernameKey)) a.appendChild(mk("p", "note", "Pick a unique username. You need one to publish in the Portfolio.")); a.appendChild(ni); a.appendChild(nb); photoBox(a); resumeBox(a); exportBox(a);
     const L = courses.filter(c => (mine[c.id] || {}).saved), n = L.filter(c => programStatus(mine[c.id] || {}) === "completed").length;
@@ -1739,7 +1812,7 @@ function account(a) {
     L.slice((ACCOUNT_PROGRAM_PAGE - 1) * PER, ACCOUNT_PROGRAM_PAGE * PER).forEach(c => {
       const m = mine[c.id] || {}, row = mk("div", "item account-program-status"), title = mk("span", null, c.title);
       title.style.flex = "1";
-      if (programStatus(m) === "completed" && m.completedAt) title.appendChild(document.createTextNode(" – completed " + new Date(m.completedAt).toLocaleDateString()));
+      if (programStatus(m) === "completed" && m.completedAt) title.appendChild(document.createTextNode(" – completed " + new Date(m.completedAt).toLocaleDateString(UI_LANGUAGE)));
       row.appendChild(title); row.appendChild(programStatusSelect(c, true)); a.appendChild(row);
     });
     pager(a, L.length, ACCOUNT_PROGRAM_PAGE, page => { ACCOUNT_PROGRAM_PAGE = page; render() }, "saved programs");
@@ -1829,7 +1902,7 @@ function render() {
     });
     wrapper.appendChild(trigger); wrapper.appendChild(dropdown); n.appendChild(wrapper);
   });
-  $("who").textContent = user ? "Signed in as " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
+  $("who").textContent = user ? translate("Signed in as", UI_LANGUAGE) + " " + (user.displayName || user.email) : ""; $("msg").textContent = msg;
   const me = $("me"); me.hidden = !user; me.textContent = ""; if (user) { const p = mine.profile || {}; if (typeof p.photo === "string" && p.photo.startsWith("data:image/")) { const im = mk("img"); im.alt = "Your account"; im.src = p.photo; me.appendChild(im) } else me.textContent = (user.displayName || user.email || "?").charAt(0).toUpperCase() }
   renderSiteNotice();
   renderCookieNotice();
@@ -1839,6 +1912,7 @@ function render() {
   else if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) maintenancePage(a);
   else ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, "portfolio-create": portfolio, jobs, internships, support, updates, donations, account, login: account }[view] || browse)(a);
   syncPolicyGate();
+  localizeDocument();
 }
 document.addEventListener("click", event => { const n = $("nav"); if (n && !n.contains(event.target)) closeNavMenus() });
 window.addEventListener("hashchange", render);
@@ -1849,6 +1923,7 @@ function applyTheme(t, persist) {
     catch (error) { msg = "Couldn’t save your theme preference: " + error.message; const status = $("msg"); if (status) status.textContent = msg }
   }
   const b = $("themeBtn"); if (b) { b.textContent = t === "blueprint" ? "☀ Light" : "☾ Blueprint"; b.setAttribute("aria-pressed", String(t === "blueprint")) }
+  localizeDocument();
 }
 COOKIE_CONSENT = readCookieConsent();
 if (!COOKIE_CONSENT) {

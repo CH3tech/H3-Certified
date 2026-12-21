@@ -81,7 +81,8 @@ service cloud.firestore {
         && (!('projectDone' in data) || data.projectDone is bool)
         && (!('projectDoneAt' in data) || data.projectDoneAt == null || data.projectDoneAt is int)
         && (!('photo' in data) || data.photo == null || data.photo is string)
-        && (!('policyConsent' in data) || data.policyConsent is map);
+        && (!('policyConsent' in data) || data.policyConsent is map)
+        && (!('language' in data) || data.language in ['en', 'es', 'zh-CN', 'fr', 'de']);
     }
     function validMediaItem(item, uid, pid) {
       return item is map
@@ -127,10 +128,12 @@ service cloud.firestore {
     match /users/{uid}/programs/{pid} {
       allow read: if request.auth != null && request.auth.uid == uid && siteOpen();
       allow create: if request.auth != null && request.auth.uid == uid && siteOpen()
-        && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
+        && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent', 'language'])
+        && (!('language' in request.resource.data) || pid == 'profile')
         && safeProgramData(request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid && siteOpen()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent', 'language'])
+        && (!('language' in request.resource.data) || pid == 'profile')
         && safeProgramData(request.resource.data);
       allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
     }
