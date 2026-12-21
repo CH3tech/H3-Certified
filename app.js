@@ -31,6 +31,9 @@ let MY_SUPPORT_MESSAGES = null, MY_SUPPORT_LOADING = false, MY_SUPPORT_ERROR = "
 let SUPPORT_CATEGORY_FILTER = "all", SUPPORT_RESPONSE_FILTER = "all";
 const SUPPORT_CATEGORIES = ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"];
 let JOBS_SEARCH = "", INTERNSHIPS_SEARCH = "", INTERNSHIP_TYPE_FILTER = "internships", PROJECTS_SEARCH = "", PROJECT_SUGGESTION_FILTER = "all";
+let PROJECTS_PAGE = 1, JOBS_PAGE = 1, INTERNSHIPS_PAGE = 1, POSTS_PAGE = 1, PORTFOLIO_PROFILE_PAGE = 1, ACCOUNT_PROGRAM_PAGE = 1, ACCOUNT_PROJECT_PAGE = 1;
+let MY_SUPPORT_PAGE = 1, MY_SUPPORT_OPEN = false, SUPPORT_INBOX_PAGE = 1, ADMIN_SITE_UPDATES_PAGE = 1, ADMIN_ROLES_PAGE = 1, ADMIN_REPORTS_PAGE = 1;
+let REVIEW_PAGES = {}, PORTFOLIO_COMMENT_PAGES = {};
 let PORTFOLIO_CREATE_MODE = false;
 
 function hasCurrentPolicyConsent() {
@@ -162,7 +165,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; MY_SUPPORT_PAGE = 1; MY_SUPPORT_OPEN = false; SUPPORT_INBOX_PAGE = 1; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -267,7 +270,10 @@ function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBAS
 function panel(c) {
   const p = mk("div", "rev"), L = revs[c.id] || [], canReview = !!(user && (mine[c.id] || {}).completed), own = canReview && L.find(r => r.uid === user.uid);
   if (!L.length) p.appendChild(mk("p", "note", "No reviews yet."));
-  L.forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { if (canReview) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
+  const reviewPages = Math.max(1, Math.ceil(L.length / PER)); let reviewPage = REVIEW_PAGES[c.id] || 1;
+  if (reviewPage > reviewPages) reviewPage = REVIEW_PAGES[c.id] = reviewPages;
+  L.slice((reviewPage - 1) * PER, reviewPage * PER).forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { if (canReview) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
+  pager(p, L.length, reviewPage, page => { REVIEW_PAGES[c.id] = page; render() }, "reviews");
   if (!user) { p.appendChild(mk("p", "note", on ? "Sign in and complete this program to rate or review it." : "Reviews turn on once accounts are set up.")); return p }
   if (!canReview) { p.appendChild(mk("p", "note", "Complete this program in your library to rate or review it. You can still read all reviews and ratings.")); return p }
   const sel = mk("select"); sel.setAttribute("aria-label", "Rating"); [5, 4, 3, 2, 1].forEach(n => { const o = mk("option", null, n + " – " + stars(n)); o.value = n; sel.appendChild(o) }); if (own) sel.value = own.rating;
@@ -363,12 +369,12 @@ function projectsView(a) {
   if ((PROJECT_SUGGESTION_FILTER === "resume" && !hasResume) || (PROJECT_SUGGESTION_FILTER === "completed" && !completedIds.size)) PROJECT_SUGGESTION_FILTER = "all";
   const resumeCourseIds = new Set(RESUME_MATCHES.map(match => match.course.id));
   const search = mk("input"); search.type = "search"; search.id = "projectSearch"; search.placeholder = "Search projects or required programs"; search.value = PROJECTS_SEARCH; search.setAttribute("aria-label", "Search projects or required programs");
-  search.oninput = () => { PROJECTS_SEARCH = search.value; render(); const next = $("projectSearch"); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) } };
+  search.oninput = () => { PROJECTS_SEARCH = search.value; PROJECTS_PAGE = 1; render(); const next = $("projectSearch"); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) } };
   const filter = mk("select"); filter.setAttribute("aria-label", "Filter project suggestions");
   [["all", "All projects"], ["resume", "Suggested by resume"], ["completed", "Suggested by completed programs"]].forEach(([value, label]) => {
     const option = mk("option", null, label); option.value = value; option.disabled = (value === "resume" && !hasResume) || (value === "completed" && !completedIds.size); filter.appendChild(option);
   });
-  filter.value = PROJECT_SUGGESTION_FILTER; filter.onchange = () => { PROJECT_SUGGESTION_FILTER = filter.value; render() };
+  filter.value = PROJECT_SUGGESTION_FILTER; filter.onchange = () => { PROJECT_SUGGESTION_FILTER = filter.value; PROJECTS_PAGE = 1; render() };
   const filters = mk("div", "dd"), searchLabel = mk("label", "sel"), filterLabel = mk("label", "sel");
   searchLabel.appendChild(mk("span", "sel-l", "Search")); searchLabel.appendChild(search);
   filterLabel.appendChild(mk("span", "sel-l", "Suggestions")); filterLabel.appendChild(filter);
@@ -387,11 +393,13 @@ function projectsView(a) {
       && (PROJECT_SUGGESTION_FILTER === "all" || (PROJECT_SUGGESTION_FILTER === "resume" ? resumePrereqs.length > 0 : completedPrereqs.length > 0));
   });
   if (!matchingProjects.length) {
+    PROJECTS_PAGE = 1;
     const message = PROJECT_SUGGESTION_FILTER === "resume" && RESUME_MATCHING_FOR ? "Checking resume topics…" : PROJECT_SUGGESTION_FILTER === "resume" && RESUME_MATCH_ERROR ? RESUME_MATCH_ERROR : PROJECT_SUGGESTION_FILTER !== "all" ? "No projects match this suggestion filter." : searchTerm ? "No projects match your search." : "No projects are available right now.";
     a.appendChild(mk("p", "note", message)); return;
   }
-  a.appendChild(mk("p", "note", "Showing " + matchingProjects.length + " of " + (PRJ || []).length + " projects."));
-  matchingProjects.forEach(p => {
+  const projectPages = Math.ceil(matchingProjects.length / PER); if (PROJECTS_PAGE > projectPages) PROJECTS_PAGE = projectPages;
+  a.appendChild(mk("p", "note", pageInfo(matchingProjects.length, PROJECTS_PAGE, "projects")));
+  matchingProjects.slice((PROJECTS_PAGE - 1) * PER, PROJECTS_PAGE * PER).forEach(p => {
     const need = p.requires.map(id => courses.find(c => c.id === id)).filter(Boolean), miss = need.filter(c => programStatus(mine[c.id] || {}) !== "completed");
     const resumePrereqs = need.filter(c => resumeCourseIds.has(c.id)), completedPrereqs = need.filter(c => completedIds.has(c.id));
     const ready = user && !miss.length, pm = mine["proj_" + p.id] || {}, d = mk("div", "card"), h = mk("h3", null, p.title);
@@ -418,6 +426,7 @@ function projectsView(a) {
     }
     a.appendChild(d)
   });
+  pager(a, matchingProjects.length, PROJECTS_PAGE, page => { PROJECTS_PAGE = page; render(); window.scrollTo({ top: 0 }) }, "projects");
 }
 function portfolio(a) {
   portfolioForm = null;
@@ -523,10 +532,15 @@ function portfolio(a) {
     return;
   }
   const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
+  const postsPageCount = Math.max(1, Math.ceil(posts.length / PER));
+  if (PORTFOLIO_PROFILE_ROUTE && PORTFOLIO_PROFILE_PAGE > postsPageCount) PORTFOLIO_PROFILE_PAGE = postsPageCount;
+  if (!PORTFOLIO_PROFILE_ROUTE && POSTS_PAGE > postsPageCount) POSTS_PAGE = postsPageCount;
+  const currentPostsPage = PORTFOLIO_PROFILE_ROUTE ? PORTFOLIO_PROFILE_PAGE : POSTS_PAGE;
+  const pagePosts = posts.slice((currentPostsPage - 1) * PER, currentPostsPage * PER);
   const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Recent portfolio projects");
   feed.appendChild(mk("h3", null, "Recent project uploads"));
   if (!posts.length) feed.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio uploads yet." : POSTS_LOADING ? "Loading member uploads…" : POSTS_ERROR || "No entries yet. Be the first."));
-  posts.forEach(p => {
+  pagePosts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
     if (p.certification && typeof p.certification.title === "string") {
@@ -548,11 +562,17 @@ function portfolio(a) {
     } else if (user) d.appendChild(reportBtn("portfolio", p.id));
     feed.appendChild(d)
   });
-  if (!PORTFOLIO_PROFILE_ROUTE) {
+  if (PORTFOLIO_PROFILE_ROUTE) {
+    pager(feed, posts.length, PORTFOLIO_PROFILE_PAGE, page => { PORTFOLIO_PROFILE_PAGE = page; render(); window.scrollTo({ top: 0 }) }, "posts");
+  } else {
+    pager(feed, posts.length, POSTS_PAGE, page => { POSTS_PAGE = page; render(); window.scrollTo({ top: 0 }) }, POSTS_HAS_MORE ? "loaded posts" : "posts");
     if (POSTS_ERROR) {
       const retry = mk("button", "btn alt", "Retry loading uploads"); retry.onclick = () => loadPosts(true); feed.appendChild(retry);
-    } else if (POSTS_HAS_MORE) {
-      const more = mk("button", "btn alt", POSTS_LOADING ? "Loading…" : "Load more uploads"); more.disabled = POSTS_LOADING; more.onclick = () => loadPosts(false); feed.appendChild(more);
+    } else if (POSTS_HAS_MORE && POSTS_PAGE === postsPageCount) {
+      const more = mk("button", "btn alt", POSTS_LOADING ? "Loading next page…" : "Next page"); more.disabled = POSTS_LOADING; more.onclick = async () => {
+        const previousCount = POSTS.length; await loadPosts(false);
+        if (POSTS.length > previousCount) { POSTS_PAGE++; render(); window.scrollTo({ top: 0 }) }
+      }; feed.appendChild(more);
     }
   }
   a.appendChild(feed);
@@ -576,7 +596,9 @@ function portfolioCommentPanel(post) {
   if (state.error) panel.appendChild(mk("p", "note", state.error));
   const comments = state.comments || [];
   if (!comments.length && !state.loading && !state.error) panel.appendChild(mk("p", "note", "No comments yet."));
-  comments.forEach(comment => {
+  const commentPages = Math.max(1, Math.ceil(comments.length / PER)); let commentPage = PORTFOLIO_COMMENT_PAGES[id] || 1;
+  if (commentPage > commentPages) commentPage = PORTFOLIO_COMMENT_PAGES[id] = commentPages;
+  comments.slice((commentPage - 1) * PER, commentPage * PER).forEach(comment => {
     const row = mk("div", "r"); row.appendChild(mk("b", null, comment.name || "Member"));
     const text = mk("div", null, comment.text); text.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; row.appendChild(text);
     row.appendChild(mk("div", "meta", new Date(comment.created).toLocaleString()));
@@ -586,6 +608,7 @@ function portfolioCommentPanel(post) {
     else row.appendChild(reportBtn("portfolio", id + "_comment_" + comment.id));
     panel.appendChild(row);
   });
+  pager(panel, comments.length, commentPage, page => { PORTFOLIO_COMMENT_PAGES[id] = page; PORTFOLIO_COMMENT_OPEN[id] = true; render() }, "comments");
   const input = mk("textarea"); input.maxLength = 1000; input.rows = 3; input.placeholder = "Write a comment…"; input.setAttribute("aria-label", "Portfolio comment"); panel.appendChild(input);
   const send = mk("button", "btn", "Post comment"); send.style.marginTop = "8px"; send.onclick = () => {
     const text = input.value.trim(); if (!text) { input.focus(); return }
@@ -696,15 +719,20 @@ function renderJobListings(a, L, emptyMessage, searchType) {
   search.value = isInternship ? INTERNSHIPS_SEARCH : JOBS_SEARCH;
   search.oninput = () => {
     if (isInternship) INTERNSHIPS_SEARCH = search.value; else JOBS_SEARCH = search.value;
+    if (isInternship) INTERNSHIPS_PAGE = 1; else JOBS_PAGE = 1;
     render(); const next = $(searchId); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) }
   };
   a.appendChild(search);
   const term = search.value.trim().toLowerCase();
   const filtered = L.filter(job => !term || [job.title, job.company, job.location, job.summary, job.source, ...(job.tags || [])].filter(Boolean).join(" ").toLowerCase().includes(term));
   if (!filtered.length) { a.appendChild(mk("p", "note", term ? "No listings match your search." : emptyMessage || "No listings are available right now.")); return }
-  a.appendChild(mk("p", "note", "Showing " + Math.min(filtered.length, 60) + (filtered.length > 60 ? " of " + filtered.length : "") + " listings."));
   const score = j => (j.tags || []).filter(t => have.has(t)).length;
-  [...filtered].sort((x, y) => score(y) - score(x)).slice(0, 60).forEach(j => {
+  const sorted = [...filtered].sort((x, y) => score(y) - score(x)), pageCount = Math.ceil(sorted.length / PER);
+  let currentPage = isInternship ? INTERNSHIPS_PAGE : JOBS_PAGE;
+  if (currentPage > pageCount) currentPage = pageCount;
+  if (isInternship) INTERNSHIPS_PAGE = currentPage; else JOBS_PAGE = currentPage;
+  a.appendChild(mk("p", "note", pageInfo(sorted.length, currentPage, listingLabel)));
+  sorted.slice((currentPage - 1) * PER, currentPage * PER).forEach(j => {
     const d = mk("div", "card"), h = mk("h3");
     if (typeof j.url === "string" && j.url.startsWith("https://")) { const l = mk("a", null, j.title); l.href = j.url; l.target = "_blank"; l.rel = "noopener nofollow"; h.appendChild(l) } else h.textContent = j.title;
     if (score(j)) h.appendChild(mk("span", "pill f", "Matches your certificates")); if (j.source === "sample") h.appendChild(mk("span", "pill p", "Sample"));
@@ -712,6 +740,7 @@ function renderJobListings(a, L, emptyMessage, searchType) {
     if (j.summary) d.appendChild(mk("div", "meta", j.summary)); if ((j.tags || []).length) d.appendChild(mk("div", "meta", "Skills: " + j.tags.join(", ")));
     a.appendChild(d)
   });
+  pager(a, sorted.length, currentPage, page => { if (isInternship) INTERNSHIPS_PAGE = page; else JOBS_PAGE = page; render(); window.scrollTo({ top: 0 }) }, listingLabel);
   if (L.some(j => j.source === "Adzuna")) { const p = mk("p", "note", "Listings by "); const l = mk("a", null, "Adzuna"); l.href = "https://www.adzuna.com"; l.target = "_blank"; l.rel = "noopener"; p.appendChild(l); p.appendChild(document.createTextNode(" (see Adzuna’s terms for the required logo).")); a.appendChild(p) }
   if (L.some(j => j.source === "USAJOBS")) a.appendChild(mk("p", "note", "Federal listings from USAJOBS.gov."));
 }
@@ -724,7 +753,7 @@ function internships(a) {
     const option = mk("option", null, label); option.value = value; filter.appendChild(option);
   });
   filter.value = INTERNSHIP_TYPE_FILTER;
-  filter.onchange = () => { INTERNSHIP_TYPE_FILTER = filter.value; render() };
+  filter.onchange = () => { INTERNSHIP_TYPE_FILTER = filter.value; INTERNSHIPS_PAGE = 1; render() };
   filterLabel.appendChild(mk("span", "sel-l", "Opportunity type")); filterLabel.appendChild(filter);
   const filters = mk("div", "dd"); filters.appendChild(filterLabel); a.appendChild(filters);
   const matches = (JOBS && JOBS.jobs) || [], pattern = INTERNSHIP_TYPE_FILTER === "externships" ? /\bexternships?\b/i : /\bintern(?:ship)?s?\b/i;
@@ -759,20 +788,28 @@ async function loadSupportInbox() {
 }
 function mySupportHistory(a) {
   if (MY_SUPPORT_MESSAGES === null && !MY_SUPPORT_LOADING) loadMySupportMessages();
-  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Your support requests"));
-  const refresh = mk("button", "btn alt", "Refresh support history"); refresh.style.marginTop = "8px"; refresh.onclick = () => { MY_SUPPORT_MESSAGES = null; loadMySupportMessages(); render() }; box.appendChild(refresh);
+  const box = mk("details", "box support-history"); box.open = MY_SUPPORT_OPEN;
+  box.addEventListener("toggle", () => { MY_SUPPORT_OPEN = box.open });
+  box.appendChild(mk("summary", null, "Your support requests"));
+  const refresh = mk("button", "btn alt", "Refresh support history"); refresh.style.marginTop = "8px"; refresh.onclick = () => { MY_SUPPORT_MESSAGES = null; MY_SUPPORT_PAGE = 1; loadMySupportMessages(); render() }; box.appendChild(refresh);
   if (MY_SUPPORT_ERROR) box.appendChild(mk("p", "note", MY_SUPPORT_ERROR));
   else if (MY_SUPPORT_LOADING) box.appendChild(mk("p", "note", "Loading your support requests…"));
   else if (!MY_SUPPORT_MESSAGES || !MY_SUPPORT_MESSAGES.length) box.appendChild(mk("p", "note", "You haven’t sent any support requests yet."));
-  (MY_SUPPORT_MESSAGES || []).forEach(item => {
-    const card = mk("article", "card"); card.appendChild(mk("h3", null, item.type + " • " + new Date(item.created).toLocaleString()));
-    card.appendChild(mk("p", null, item.text));
-    if (item.response) {
-      card.appendChild(mk("p", "note", "H3 Certified replied • " + new Date(item.respondedAt).toLocaleString()));
-      card.appendChild(mk("p", null, item.response));
-    } else card.appendChild(mk("p", "note", "Awaiting a reply. Replies appear here and are not emailed."));
-    box.appendChild(card);
-  });
+  else {
+    const messages = MY_SUPPORT_MESSAGES || [], pages = Math.ceil(messages.length / PER);
+    if (MY_SUPPORT_PAGE > pages) MY_SUPPORT_PAGE = pages;
+    box.appendChild(mk("p", "note", pageInfo(messages.length, MY_SUPPORT_PAGE, "support requests")));
+    messages.slice((MY_SUPPORT_PAGE - 1) * PER, MY_SUPPORT_PAGE * PER).forEach(item => {
+      const card = mk("article", "card"); card.appendChild(mk("h3", null, item.type + " • " + new Date(item.created).toLocaleString()));
+      card.appendChild(mk("p", null, item.text));
+      if (item.response) {
+        card.appendChild(mk("p", "note", "H3 Certified replied • " + new Date(item.respondedAt).toLocaleString()));
+        card.appendChild(mk("p", null, item.response));
+      } else card.appendChild(mk("p", "note", "Awaiting a reply. Replies appear here and are not emailed."));
+      box.appendChild(card);
+    });
+    pager(box, messages.length, MY_SUPPORT_PAGE, page => { MY_SUPPORT_PAGE = page; MY_SUPPORT_OPEN = true; render() }, "support requests");
+  }
   a.appendChild(box);
 }
 function support(a) {
@@ -784,7 +821,7 @@ function support(a) {
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.placeholder = "Your message"; ta.setAttribute("aria-label", "Message"); const b = mk("button", "btn", "Send");
     [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
     f.appendChild(mk("p", "note", "Replies are shown in your Support history and are not emailed."));
-    b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } b.disabled = true; try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); MY_SUPPORT_MESSAGES = null; msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
+    b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } b.disabled = true; try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); MY_SUPPORT_MESSAGES = null; MY_SUPPORT_PAGE = 1; MY_SUPPORT_OPEN = true; msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
   }
   a.appendChild(f);
   if (user) mySupportHistory(a);
@@ -804,7 +841,7 @@ function updates(a) {
   const historyItems = allItems.filter(item => !query || [item.title, item.body, item.version, item.name, updateVersionLabel(item), updateDateTime(item.created)].join(" ").toLowerCase().includes(query));
   if (!allItems.length) { a.appendChild(mk("p", "note", "No updates have been posted yet.")); return }
   if (!historyItems.length) { a.appendChild(mk("p", "note", "No updates match “" + UPDATE_SEARCH.trim() + "”.")); return }
-  const pageSize = 10, pageCount = Math.ceil(historyItems.length / pageSize);
+  const pageSize = PER, pageCount = Math.ceil(historyItems.length / pageSize);
   UPDATE_HISTORY_PAGE = Math.min(UPDATE_HISTORY_PAGE, pageCount);
   const start = (UPDATE_HISTORY_PAGE - 1) * pageSize, pageItems = historyItems.slice(start, start + pageSize);
   const history = mk("details", "box update-history"); history.open = UPDATE_HISTORY_OPEN;
@@ -817,7 +854,7 @@ function updates(a) {
     const body = mk("div", null, item.body); body.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere"; card.appendChild(body); history.appendChild(card);
   });
   if (pageCount > 1) {
-    const controls = mk("div", "pager"), previous = mk("button", "btn alt", "Previous 10"), page = mk("span", "note", "Page " + UPDATE_HISTORY_PAGE + " of " + pageCount), next = mk("button", "btn alt", "Next 10");
+    const controls = mk("div", "pager"), previous = mk("button", "btn alt", "Previous 15"), page = mk("span", "note", "Page " + UPDATE_HISTORY_PAGE + " of " + pageCount), next = mk("button", "btn alt", "Next 15");
     previous.disabled = UPDATE_HISTORY_PAGE === 1; previous.onclick = () => { UPDATE_HISTORY_PAGE--; render() };
     next.disabled = UPDATE_HISTORY_PAGE === pageCount; next.onclick = () => { UPDATE_HISTORY_PAGE++; render() };
     controls.appendChild(previous); controls.appendChild(page); controls.appendChild(next); history.appendChild(controls);
@@ -825,15 +862,15 @@ function updates(a) {
   a.appendChild(history);
 }
 function donations(a) { a.appendChild(mk("h2", null, "Donations")); loadHtml(a, "content/donations.html", "Thank you for supporting H3 Certified.", "donations") }
-function pageInfo(total, cur) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " programs" + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
-function pager(a, total, cur, go) {
+function pageInfo(total, cur, label) { const pages = Math.ceil(total / PER); return "Showing " + ((cur - 1) * PER + 1) + "–" + Math.min(total, cur * PER) + " of " + total + " " + (label || "programs") + (pages > 1 ? " · Page " + cur + " of " + pages : "") }
+function pager(a, total, cur, go, label) {
   const pages = Math.ceil(total / PER); if (pages < 2) return;
   const bar = mk("div", "pager"); bar.setAttribute("role", "navigation"); bar.setAttribute("aria-label", "Pages");
   const btn = (t, p, dis, isCur, label) => { const x = mk("button", "pg" + (isCur ? " cur" : ""), t); x.setAttribute("aria-label", label); if (isCur) x.setAttribute("aria-current", "page"); x.disabled = !!dis; x.onclick = () => go(p); bar.appendChild(x) };
   btn("‹ Previous", cur - 1, cur === 1, false, "Previous page");
   for (let p = 1; p <= pages; p++) btn(String(p), p, false, p === cur, "Page " + p);
   btn("Next ›", cur + 1, cur === pages, false, "Next page");
-  a.appendChild(bar); a.appendChild(mk("p", "note", pageInfo(total, cur))).style.textAlign = "center";
+  a.appendChild(bar); a.appendChild(mk("p", "note", pageInfo(total, cur, label))).style.textAlign = "center";
 }
 function programStatus(m) {
   return m.completed || m.status === "completed" ? "completed" : m.status === "progress" ? "progress" : "saved";
@@ -913,15 +950,15 @@ async function loadPosts(reset) {
   if (!F || !user) return;
   if (POSTS_LOADING) { if (reset) POSTS_REFRESH_AFTER_LOAD = true; return }
   if (!reset && POSTSLOADED && !POSTS_HAS_MORE) return;
-  if (reset) { POSTS = []; POSTS_CURSOR = null; POSTS_HAS_MORE = true; POSTS_ERROR = "" }
+  if (reset) { POSTS = []; POSTS_CURSOR = null; POSTS_HAS_MORE = true; POSTS_PAGE = 1; POSTS_ERROR = "" }
   POSTS_LOADING = true; POSTS_ERROR = "";
   try {
-    const { getDocs, collection, query, orderBy, limit, startAfter } = F.fs, constraints = [orderBy("created", "desc"), limit(50)];
+    const { getDocs, collection, query, orderBy, limit, startAfter } = F.fs, constraints = [orderBy("created", "desc"), limit(PER)];
     if (POSTS_CURSOR) constraints.push(startAfter(POSTS_CURSOR));
     const result = await getDocs(query(collection(F.db, "portfolio"), ...constraints));
     result.forEach(item => POSTS.push(Object.assign({ id: item.id }, item.data())));
     POSTS_CURSOR = result.docs.length ? result.docs[result.docs.length - 1] : POSTS_CURSOR;
-    POSTS_HAS_MORE = result.docs.length === 50;
+    POSTS_HAS_MORE = result.docs.length === PER;
   } catch (error) {
     POSTS_ERROR = "Couldn’t load uploads: " + error.message; msg = POSTS_ERROR;
   } finally {
@@ -931,6 +968,7 @@ async function loadPosts(reset) {
 }
 async function loadPortfolioProfile(username) {
   if (!user || !F) return;
+  PORTFOLIO_PROFILE_PAGE = 1;
   const state = { key: username, loading: true, uid: null, name: username, posts: [], error: "" };
   PORTFOLIO_PROFILE_STATE = state; render();
   try {
@@ -1303,7 +1341,8 @@ function updatesAdminPanel(a) {
   if (!SITE_UPDATES_LOADED) list.appendChild(mk("p", "note", "Loading updates…"));
   else if (SITE_UPDATES_ERROR) list.appendChild(mk("p", "note", SITE_UPDATES_ERROR));
   else if (!SITE_UPDATES.length) list.appendChild(mk("p", "note", "No updates have been published."));
-  SITE_UPDATES.forEach(item => {
+  const updatePages = Math.max(1, Math.ceil(SITE_UPDATES.length / PER)); if (ADMIN_SITE_UPDATES_PAGE > updatePages) ADMIN_SITE_UPDATES_PAGE = updatePages;
+  SITE_UPDATES.slice((ADMIN_SITE_UPDATES_PAGE - 1) * PER, ADMIN_SITE_UPDATES_PAGE * PER).forEach(item => {
     const row = mk("div", "item"), details = mk("span", null, "v" + item.version + " • " + updateDateTime(item.updated || item.created) + " • " + item.title + (item.banner ? " • banner" : "")); details.style.flex = "1"; row.appendChild(details);
     if (canManageSite() || (ADMIN_ROLE === "editor" && item.uid === user.uid)) {
       const edit = mk("button", "lnk", "Edit"); edit.onclick = () => { ADMIN_EDITING_UPDATE = item; render() }; row.appendChild(edit);
@@ -1315,6 +1354,7 @@ function updatesAdminPanel(a) {
     }
     list.appendChild(row);
   });
+  pager(list, SITE_UPDATES.length, ADMIN_SITE_UPDATES_PAGE, page => { ADMIN_SITE_UPDATES_PAGE = page; render() }, "updates");
   a.appendChild(list);
 }
 function adminRolesPanel(a) {
@@ -1333,7 +1373,8 @@ function adminRolesPanel(a) {
   if (ADMIN_ROLES_ERROR) { const retry = mk("button", "btn alt", "Reload delegated roles"); retry.onclick = () => { ADMIN_ASSIGNED_ROLES = null; loadAssignedRoles() }; box.appendChild(retry) }
   else if (ADMIN_ROLES_LOADING) box.appendChild(mk("p", "note", "Loading delegated roles…"));
   else if (!ADMIN_ASSIGNED_ROLES || !ADMIN_ASSIGNED_ROLES.length) box.appendChild(mk("p", "note", "No delegated roles assigned."));
-  (ADMIN_ASSIGNED_ROLES || []).forEach(entry => {
+  const roles = ADMIN_ASSIGNED_ROLES || [], rolePages = Math.max(1, Math.ceil(roles.length / PER)); if (ADMIN_ROLES_PAGE > rolePages) ADMIN_ROLES_PAGE = rolePages;
+  roles.slice((ADMIN_ROLES_PAGE - 1) * PER, ADMIN_ROLES_PAGE * PER).forEach(entry => {
     const row = mk("div", "item"), detail = mk("span", null, (entry.email || entry.uid) + " — " + entry.role); detail.style.flex = "1"; row.appendChild(detail);
     const revoke = mk("button", "lnk", "Revoke"); revoke.onclick = async () => {
       revoke.disabled = true;
@@ -1342,6 +1383,7 @@ function adminRolesPanel(a) {
     };
     row.appendChild(revoke); box.appendChild(row);
   });
+  pager(box, roles.length, ADMIN_ROLES_PAGE, page => { ADMIN_ROLES_PAGE = page; render() }, "delegated roles");
   a.appendChild(box);
 }
 function adminReportsPanel(a) {
@@ -1352,7 +1394,8 @@ function adminReportsPanel(a) {
     const retry = mk("button", "btn alt", "Reload reports"); retry.onclick = () => { ADMIN_REPORTS = null; loadAdminReports() }; box.appendChild(retry);
   } else if (ADMIN_REPORTS_LOADING) box.appendChild(mk("p", "note", "Loading reports…"));
   else if (!ADMIN_REPORTS || !ADMIN_REPORTS.length) box.appendChild(mk("p", "note", "No open reports."));
-  (ADMIN_REPORTS || []).forEach(report => {
+  const reports = ADMIN_REPORTS || [], reportPages = Math.max(1, Math.ceil(reports.length / PER)); if (ADMIN_REPORTS_PAGE > reportPages) ADMIN_REPORTS_PAGE = reportPages;
+  reports.slice((ADMIN_REPORTS_PAGE - 1) * PER, ADMIN_REPORTS_PAGE * PER).forEach(report => {
     const row = mk("div", "item"), summary = mk("span", null, report.type + " • " + report.targetId + " • " + new Date(report.created).toLocaleString()); summary.style.flex = "1"; row.appendChild(summary);
     const removeContent = mk("button", "lnk", "Remove content"); removeContent.onclick = async () => {
       removeContent.disabled = true;
@@ -1367,6 +1410,7 @@ function adminReportsPanel(a) {
     };
     row.appendChild(removeContent); row.appendChild(dismiss); box.appendChild(row);
   });
+  pager(box, reports.length, ADMIN_REPORTS_PAGE, page => { ADMIN_REPORTS_PAGE = page; render() }, "reports");
   a.appendChild(box);
 }
 function supportInboxPanel(a) {
@@ -1379,22 +1423,23 @@ function supportInboxPanel(a) {
     const retry = mk("button", "btn alt", "Reload support requests"); retry.onclick = () => { SUPPORT_INBOX = null; loadSupportInbox() }; box.appendChild(retry);
   } else if (SUPPORT_INBOX_LOADING) box.appendChild(mk("p", "note", "Loading support requests…"));
   else {
-    const refresh = mk("button", "btn alt", "Refresh support requests"); refresh.style.marginBottom = "8px"; refresh.onclick = () => { SUPPORT_INBOX = null; loadSupportInbox(); render() }; box.appendChild(refresh);
+    const refresh = mk("button", "btn alt", "Refresh support requests"); refresh.style.marginBottom = "8px"; refresh.onclick = () => { SUPPORT_INBOX = null; SUPPORT_INBOX_PAGE = 1; loadSupportInbox(); render() }; box.appendChild(refresh);
     const filters = mk("div", "dd"), category = mk("select"), responseStatus = mk("select");
     category.setAttribute("aria-label", "Filter support by category"); responseStatus.setAttribute("aria-label", "Filter support by response status");
     [["all", "All categories"]].concat(SUPPORT_CATEGORIES.map(value => [value, value])).forEach(([value, label]) => { const option = mk("option", null, label); option.value = value; category.appendChild(option) });
     [["all", "All requests"], ["waiting", "Awaiting reply"], ["replied", "Replied"]].forEach(([value, label]) => { const option = mk("option", null, label); option.value = value; responseStatus.appendChild(option) });
     category.value = SUPPORT_CATEGORY_FILTER; responseStatus.value = SUPPORT_RESPONSE_FILTER;
-    category.onchange = () => { SUPPORT_CATEGORY_FILTER = category.value; render() };
-    responseStatus.onchange = () => { SUPPORT_RESPONSE_FILTER = responseStatus.value; render() };
+    category.onchange = () => { SUPPORT_CATEGORY_FILTER = category.value; SUPPORT_INBOX_PAGE = 1; render() };
+    responseStatus.onchange = () => { SUPPORT_RESPONSE_FILTER = responseStatus.value; SUPPORT_INBOX_PAGE = 1; render() };
     const label = (title, control) => { const wrapper = mk("label", "sel"); wrapper.appendChild(mk("span", "sel-l", title)); wrapper.appendChild(control); return wrapper };
     filters.appendChild(label("Category", category)); filters.appendChild(label("Response status", responseStatus)); box.appendChild(filters);
     const messages = (SUPPORT_INBOX || []).filter(item =>
       (SUPPORT_CATEGORY_FILTER === "all" || item.type === SUPPORT_CATEGORY_FILTER)
       && (SUPPORT_RESPONSE_FILTER === "all" || (SUPPORT_RESPONSE_FILTER === "replied" ? !!item.response : !item.response))
     );
+    const inboxPages = Math.max(1, Math.ceil(messages.length / PER)); if (SUPPORT_INBOX_PAGE > inboxPages) SUPPORT_INBOX_PAGE = inboxPages;
     if (!messages.length) box.appendChild(mk("p", "note", SUPPORT_INBOX && SUPPORT_INBOX.length ? "No support requests match these filters." : "No support requests yet."));
-    messages.forEach(item => {
+    messages.slice((SUPPORT_INBOX_PAGE - 1) * PER, SUPPORT_INBOX_PAGE * PER).forEach(item => {
       const card = mk("article", "card"), heading = item.type + " • " + (item.name || "Member") + " • " + new Date(item.created).toLocaleString();
       card.appendChild(mk("h3", null, heading)); card.appendChild(mk("p", null, item.text));
       if (item.response) card.appendChild(mk("p", "note", "Last replied " + new Date(item.respondedAt).toLocaleString()));
@@ -1417,6 +1462,7 @@ function supportInboxPanel(a) {
       };
       card.appendChild(reply); card.appendChild(save); card.appendChild(status); box.appendChild(card);
     });
+    pager(box, messages.length, SUPPORT_INBOX_PAGE, page => { SUPPORT_INBOX_PAGE = page; render() }, "support requests");
   }
   a.appendChild(box);
 }
@@ -1493,14 +1539,18 @@ function account(a) {
     a.appendChild(mk("p", null, n + " of " + L.length + " saved programs completed.")); a.appendChild(mk("h2", null, "Program status"));
     a.appendChild(mk("p", "note", "Change a program’s status here or in My library; both views stay in sync."));
     if (!L.length) a.appendChild(mk("p", "note", "Add programs to your library first."));
-    L.forEach(c => {
+    const accountProgramPages = Math.max(1, Math.ceil(L.length / PER)); if (ACCOUNT_PROGRAM_PAGE > accountProgramPages) ACCOUNT_PROGRAM_PAGE = accountProgramPages;
+    L.slice((ACCOUNT_PROGRAM_PAGE - 1) * PER, ACCOUNT_PROGRAM_PAGE * PER).forEach(c => {
       const m = mine[c.id] || {}, row = mk("div", "item account-program-status"), title = mk("span", null, c.title);
       title.style.flex = "1";
       if (programStatus(m) === "completed" && m.completedAt) title.appendChild(document.createTextNode(" – completed " + new Date(m.completedAt).toLocaleDateString()));
       row.appendChild(title); row.appendChild(programStatusSelect(c, true)); a.appendChild(row);
     });
+    pager(a, L.length, ACCOUNT_PROGRAM_PAGE, page => { ACCOUNT_PROGRAM_PAGE = page; render() }, "saved programs");
     a.appendChild(mk("h2", null, "My projects")); const mp = (PRJ || []).filter(p => { const q = mine["proj_" + p.id] || {}; return q.assigned || q.projectDone }); if (!mp.length) a.appendChild(mk("p", "note", "None yet. Add one from the Projects tab."));
-    mp.forEach(p => { const q = mine["proj_" + p.id], r = mk("div", "item"), t = mk("span", null, p.title + (q.projectDone ? " (completed)" : " (in progress)")); t.style.flex = "1"; const u = mk("button", "lnk", "Unassign"); u.onclick = () => put("proj_" + p.id, { assigned: false, projectDone: false, projectDoneAt: null }); r.appendChild(t); r.appendChild(u); a.appendChild(r) });
+    const accountProjectPages = Math.max(1, Math.ceil(mp.length / PER)); if (ACCOUNT_PROJECT_PAGE > accountProjectPages) ACCOUNT_PROJECT_PAGE = accountProjectPages;
+    mp.slice((ACCOUNT_PROJECT_PAGE - 1) * PER, ACCOUNT_PROJECT_PAGE * PER).forEach(p => { const q = mine["proj_" + p.id], r = mk("div", "item"), t = mk("span", null, p.title + (q.projectDone ? " (completed)" : " (in progress)")); t.style.flex = "1"; const u = mk("button", "lnk", "Unassign"); u.onclick = () => put("proj_" + p.id, { assigned: false, projectDone: false, projectDoneAt: null }); r.appendChild(t); r.appendChild(u); a.appendChild(r) });
+    pager(a, mp.length, ACCOUNT_PROJECT_PAGE, page => { ACCOUNT_PROJECT_PAGE = page; render() }, "projects");
     dangerBox(a); const o = mk("button", "btn alt", "Sign out"); o.style.marginTop = "16px"; o.onclick = () => F.au.signOut(F.auth); a.appendChild(o); return;
   }
   const bx = mk("div", "box"); bx.appendChild(mk("h2", null, "Sign in or create an account")); a.appendChild(bx);
