@@ -129,6 +129,11 @@ body.photo-crop-open{overflow:hidden}
 .about-tab[aria-selected="true"]{background:var(--or);color:var(--bk);border-color:var(--or)}
 .about-tab:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .about-panel[hidden]{display:none}
+.suggestion-tabs{display:flex;gap:8px;overflow-x:auto;margin:14px 0;padding:2px 2px 8px}
+.suggestion-tab{flex:0 0 auto;font:inherit;font-weight:600;padding:9px 14px;border:1px solid var(--bd);border-radius:var(--r);background:var(--field);color:var(--tx);white-space:nowrap;cursor:pointer}
+.suggestion-tab[aria-selected="true"]{background:var(--or);color:var(--bk);border-color:var(--or)}
+.suggestion-tab:disabled{opacity:.5;cursor:not-allowed}
+.suggestion-tab:focus-visible,.job-listings-results:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 body.policy-required{overflow:hidden}
 .policy-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78)}
 .policy-dialog{width:min(900px,100%);max-height:94vh;overflow:auto;padding:20px;background:var(--card);color:var(--tx);border:3px solid var(--bd);box-shadow:0 12px 40px rgba(0,0,0,.55)}
