@@ -29,7 +29,7 @@ let SUPPORT_INBOX = null, SUPPORT_INBOX_LOADING = false, SUPPORT_INBOX_ERROR = "
 let MY_SUPPORT_MESSAGES = null, MY_SUPPORT_LOADING = false, MY_SUPPORT_ERROR = "";
 let SUPPORT_CATEGORY_FILTER = "all", SUPPORT_RESPONSE_FILTER = "all";
 const SUPPORT_CATEGORIES = ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"];
-let JOBS_SEARCH = "", INTERNSHIPS_SEARCH = "", PROJECTS_SEARCH = "", PROJECT_SUGGESTION_FILTER = "all";
+let JOBS_SEARCH = "", INTERNSHIPS_SEARCH = "", INTERNSHIP_TYPE_FILTER = "internships", PROJECTS_SEARCH = "", PROJECT_SUGGESTION_FILTER = "all";
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -428,7 +428,19 @@ function portfolio(a) {
   const profileState = PORTFOLIO_PROFILE_ROUTE ? PORTFOLIO_PROFILE_STATE : null;
   if (F && PORTFOLIO_PROFILE_ROUTE && (!profileState || profileState.key !== PORTFOLIO_PROFILE_ROUTE)) loadPortfolioProfile(PORTFOLIO_PROFILE_ROUTE);
   else if (F && !PORTFOLIO_PROFILE_ROUTE && !POSTSLOADED) { POSTSLOADED = true; loadPosts(false) }
-  a.appendChild(mk("h2", null, PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
+  const isOwnPage = profileState && profileState.uid === user.uid, heading = mk("div", "portfolio-heading");
+  heading.appendChild(mk("h2", null, PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.name ? profileState.name + "'s Portfolio" : "Member Portfolio") : "Portfolio"));
+  if (!PORTFOLIO_PROFILE_ROUTE || isOwnPage) {
+    const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button";
+    createPost.onclick = () => {
+      const createSection = $("portfolioCreate");
+      if (!createSection) return;
+      createSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (portfolioForm && portfolioForm.title) portfolioForm.title.focus({ preventScroll: true });
+    };
+    heading.appendChild(createPost);
+  }
+  a.appendChild(heading);
   if (PORTFOLIO_PROFILE_ROUTE) {
     const back = mk("button", "lnk", "Back to all portfolios"); back.onclick = () => { location.hash = "portfolio" }; a.appendChild(back);
     if (username && username === PORTFOLIO_PROFILE_ROUTE) {
@@ -452,8 +464,7 @@ function portfolio(a) {
     }
   }
   a.appendChild(mk("p", "note", "Share projects with a title, description, photos or videos, and optional build instructions. Only upload content you have permission to publish."));
-  const f = mk("div", "box");
-  const isOwnPage = profileState && profileState.uid === user.uid;
+  const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
   if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
     f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
   } else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
@@ -477,8 +488,8 @@ function portfolio(a) {
       : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
     const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
     const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
-    const files = mk("input"); files.type = "file"; files.multiple = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos or videos");
-    const limits = mk("p", "note", "Add up to 5 photos or videos. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
+    const files = mk("input"); files.type = "file"; files.multiple = true; files.required = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos (at least one required) and optional videos");
+    const limits = mk("p", "note", "Upload at least one photo to show your project. Add up to 5 photos or videos total. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
     const status = mk("p", "note"); status.setAttribute("role", "status");
     const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins, files];
     portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
@@ -502,9 +513,10 @@ function portfolio(a) {
       }
     };
   }
-  a.appendChild(f);
   const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
-  if (!posts.length) a.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio uploads yet." : POSTS_LOADING ? "Loading member uploads…" : POSTS_ERROR || "No entries yet. Be the first."));
+  const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Recent portfolio projects");
+  feed.appendChild(mk("h3", null, "Recent project uploads"));
+  if (!posts.length) feed.appendChild(mk("p", "note", PORTFOLIO_PROFILE_ROUTE ? "No portfolio uploads yet." : POSTS_LOADING ? "Loading member uploads…" : POSTS_ERROR || "No entries yet. Be the first."));
   posts.forEach(p => {
     const d = mk("div", "card"), pr = (PRJ || []).find(x => x.id === p.projectId); d.appendChild(mk("h3", null, p.title));
     d.appendChild(mk("div", "meta", "by " + p.name + " • " + new Date(p.created).toLocaleDateString() + (pr ? " • " + pr.title : "") + (p.copiedFromName ? " • Inspired by " + p.copiedFromName : "")));
@@ -524,15 +536,17 @@ function portfolio(a) {
     if (user && (p.uid === user.uid || canManageSite())) {
       const x = mk("button", "lnk", p.uid === user.uid ? "Delete my entry" : "Delete post"); x.style.marginTop = "8px"; x.onclick = () => delPost(p.id, p.media, p.uid); d.appendChild(x);
     } else if (user) d.appendChild(reportBtn("portfolio", p.id));
-    a.appendChild(d)
+    feed.appendChild(d)
   });
   if (!PORTFOLIO_PROFILE_ROUTE) {
     if (POSTS_ERROR) {
-      const retry = mk("button", "btn alt", "Retry loading uploads"); retry.onclick = () => loadPosts(true); a.appendChild(retry);
+      const retry = mk("button", "btn alt", "Retry loading uploads"); retry.onclick = () => loadPosts(true); feed.appendChild(retry);
     } else if (POSTS_HAS_MORE) {
-      const more = mk("button", "btn alt", POSTS_LOADING ? "Loading…" : "Load more uploads"); more.disabled = POSTS_LOADING; more.onclick = () => loadPosts(false); a.appendChild(more);
+      const more = mk("button", "btn alt", POSTS_LOADING ? "Loading…" : "Load more uploads"); more.disabled = POSTS_LOADING; more.onclick = () => loadPosts(false); feed.appendChild(more);
     }
   }
+  a.appendChild(feed);
+  a.appendChild(f);
 }
 function copyPortfolioDetails(post) {
   portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
@@ -599,8 +613,8 @@ function renderJobListings(a, L, emptyMessage, searchType) {
   b.appendChild(mk("p", "note", user ? (have.size ? "Roles that match your completed certificates (" + [...have].join(", ") + ") are shown first. Matches are suggestions, not predictions." : "Complete certificates in your library and matching roles will appear first.") : "Sign in to see roles matched to your certificates."));
   if (JOBS && JOBS.updated) b.appendChild(mk("p", "note", "Last updated " + new Date(JOBS.updated).toLocaleDateString() + ". Always confirm details on the employer’s page."));
   a.appendChild(b);
-  const isInternship = searchType === "internships", searchId = searchType + "Search";
-  const search = mk("input"); search.type = "search"; search.id = searchId; search.placeholder = isInternship ? "Search internships by title, company, location, or skill" : "Search jobs by title, company, location, or skill"; search.setAttribute("aria-label", isInternship ? "Search internships" : "Search jobs");
+  const isInternship = searchType === "internships", searchId = searchType + "Search", listingLabel = isInternship ? (INTERNSHIP_TYPE_FILTER === "externships" ? "externships" : "internships") : "jobs";
+  const search = mk("input"); search.type = "search"; search.id = searchId; search.placeholder = "Search " + listingLabel + " by title, company, location, or skill"; search.setAttribute("aria-label", "Search " + listingLabel);
   search.value = isInternship ? INTERNSHIPS_SEARCH : JOBS_SEARCH;
   search.oninput = () => {
     if (isInternship) INTERNSHIPS_SEARCH = search.value; else JOBS_SEARCH = search.value;
@@ -625,10 +639,20 @@ function renderJobListings(a, L, emptyMessage, searchType) {
 }
 function jobs(a) { a.appendChild(mk("h2", null, "Jobs & internships")); renderJobListings(a, (JOBS && JOBS.jobs) || [], "", "jobs") }
 function internships(a) {
-  a.appendChild(mk("h2", null, "Internships / Externships"));
-  a.appendChild(mk("p", "note", "Explore internship and externship opportunities. Listings are provided by third-party sources and should be confirmed with the employer."));
-  const matches = (JOBS && JOBS.jobs) || [], L = matches.filter(j => /\b(?:intern(?:ship)?s?|externships?)\b/i.test([j.title, j.summary].filter(Boolean).join(" ")));
-  renderJobListings(a, L, "No internship or externship listings are available right now. Check back later.", "internships");
+  a.appendChild(mk("h2", null, "Internships"));
+  a.appendChild(mk("p", "note", "Explore internship or externship opportunities. Listings are provided by third-party sources and should be confirmed with the employer."));
+  const filterLabel = mk("label", "sel"), filter = mk("select"); filter.setAttribute("aria-label", "Opportunity type");
+  [["internships", "Internships"], ["externships", "Externships"]].forEach(([value, label]) => {
+    const option = mk("option", null, label); option.value = value; filter.appendChild(option);
+  });
+  filter.value = INTERNSHIP_TYPE_FILTER;
+  filter.onchange = () => { INTERNSHIP_TYPE_FILTER = filter.value; render() };
+  filterLabel.appendChild(mk("span", "sel-l", "Opportunity type")); filterLabel.appendChild(filter);
+  const filters = mk("div", "dd"); filters.appendChild(filterLabel); a.appendChild(filters);
+  const matches = (JOBS && JOBS.jobs) || [], pattern = INTERNSHIP_TYPE_FILTER === "externships" ? /\bexternships?\b/i : /\bintern(?:ship)?s?\b/i;
+  const listings = matches.filter(job => pattern.test([job.title, job.summary].filter(Boolean).join(" ")));
+  const emptyMessage = INTERNSHIP_TYPE_FILTER === "externships" ? "No externship listings are available right now. Check back later." : "No internship listings are available right now. Check back later.";
+  renderJobListings(a, listings, emptyMessage, "internships");
 }
 async function loadMySupportMessages() {
   if (!user || MY_SUPPORT_LOADING) return;
@@ -791,6 +815,7 @@ async function ratePrj(id, u, d) { try { await F.fs.setDoc(F.fs.doc(F.db, "proje
 const PORTFOLIO_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]), PORTFOLIO_VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 function validatePortfolioFiles(files) {
   if (files.length > 5) throw new Error("Choose no more than 5 photos or videos.");
+  if (!files.some(file => PORTFOLIO_IMAGE_TYPES.has(file.type))) throw new Error("Add at least one project photo (JPG, PNG, WebP, or GIF).");
   files.forEach(file => {
     if (!file.size) throw new Error(file.name + " is empty.");
     if (PORTFOLIO_IMAGE_TYPES.has(file.type)) {
@@ -1412,7 +1437,7 @@ const NAV_GROUPS = [
   { label: "Home", entries: [{ view: "browse", label: "Home" }, { view: "library", label: "Library" }] },
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
   { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "updates", label: "Updates" }, { view: "donations", label: "Donations" }] },
-  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships / Externships" }, { view: "projects", label: "Projects" }] },
+  { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships" }, { view: "projects", label: "Projects" }] },
   { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] }
 ];
 function closeNavMenus() {
