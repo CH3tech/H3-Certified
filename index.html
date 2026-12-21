@@ -81,6 +81,13 @@ select{font:inherit}
 .sel select:hover{border-color:var(--or)}
 .sel select:focus-visible{outline:none;border-color:var(--or);box-shadow:0 0 0 4px rgba(255,117,32,.35)}
 .sel select.active{border-color:var(--or);font-weight:600;box-shadow:inset 5px 0 0 var(--or),0 3px 0 rgba(0,0,0,.14)}
+.language-picker{max-width:100%}
+.language-picker>summary{display:block;width:100%;min-height:50px;padding:14px 48px 14px 16px;border:1px solid var(--bd);border-radius:var(--r);background:var(--field) var(--chev) no-repeat right 14px center;background-size:20px;color:var(--tx);font:inherit;font-weight:500;cursor:pointer;list-style:none;overflow-wrap:anywhere;box-shadow:0 2px 6px rgba(15,23,42,.06)}
+.language-picker>summary::-webkit-details-marker{display:none}
+.language-picker[open]>summary{border-color:var(--or)}
+.language-picker>summary:focus-visible{outline:none;border-color:var(--or);box-shadow:0 0 0 4px rgba(255,117,32,.35)}
+.sel .language-picker select{display:block;width:100%;height:auto;max-height:min(32vh,12rem);overflow-y:auto;margin-top:6px;padding:4px;background:var(--field);appearance:auto;-webkit-appearance:auto}
+.sel .language-picker option{padding:7px 10px}
 input,textarea,.box select{font:inherit;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--field);color:var(--tx);width:100%;transition:border-color .15s,box-shadow .15s}
 .card,.box{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:clamp(14px,2.2vw,18px);margin:14px 0;box-shadow:0 2px 8px rgba(15,23,42,.06)}
 .card h3{overflow-wrap:anywhere}

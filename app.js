@@ -1773,14 +1773,22 @@ async function delAccount() {
 }
 function languagePreferenceBox(a) {
   const box = mk("div", "box"); box.appendChild(mk("h3", null, "Language preferences"));
-  const label = mk("label", "sel"), labelText = mk("span", "sel-l", "Language"), select = mk("select");
+  const label = mk("div", "sel"), labelText = mk("span", "sel-l", "Language"), picker = mk("details", "language-picker"), summary = mk("summary"), select = mk("select");
   select.id = "account-language"; select.setAttribute("aria-label", "Language");
   LANGUAGES.forEach(language => {
     const option = mk("option", null, language.name); option.value = language.code; select.appendChild(option);
   });
-  select.value = UI_LANGUAGE;
-  select.onchange = () => saveLanguagePreference(select.value);
-  label.appendChild(labelText); label.appendChild(select); box.appendChild(label);
+  select.value = UI_LANGUAGE; select.size = Math.min(LANGUAGES.length, 6);
+  const selectedLanguage = LANGUAGES.find(language => language.code === UI_LANGUAGE);
+  summary.textContent = selectedLanguage ? selectedLanguage.name : LANGUAGES[0].name;
+  select.onchange = async () => {
+    picker.open = false;
+    await saveLanguagePreference(select.value);
+    const currentLanguage = LANGUAGES.find(language => language.code === UI_LANGUAGE);
+    summary.textContent = currentLanguage ? currentLanguage.name : LANGUAGES[0].name;
+  };
+  picker.appendChild(summary); picker.appendChild(select);
+  label.appendChild(labelText); label.appendChild(picker); box.appendChild(label);
   box.appendChild(mk("p", "note", "Choose your preferred interface language. Your choice is saved to your account."));
   box.appendChild(mk("p", "note", "Most interface and informational text is translated; legal documents, course and job descriptions, site updates, and member content remain in their original language."));
   a.appendChild(box);
