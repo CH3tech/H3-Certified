@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.6.0",
+    "publishedAt": "2026-12-21T19:01:19+09:00",
+    "title": "Support inbox and in-site replies",
+    "body": "Owner and Admin accounts can review support requests by category and reply from the Admin Portal. Senders can read replies in Support history; replies are not emailed."
+  },
+  {
     "version": "1.5.0",
     "publishedAt": "2026-12-21T18:46:00+09:00",
     "title": "Search site updates",

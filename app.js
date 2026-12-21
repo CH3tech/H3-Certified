@@ -25,6 +25,10 @@ let RELEASE_NOTES = [], RELEASE_NOTES_LOADED = false, RELEASE_NOTES_ERROR = "";
 let UPDATE_HISTORY_PAGE = 1, UPDATE_HISTORY_OPEN = false, UPDATE_SEARCH = "";
 let RESUME_MATCH_KEY = "", RESUME_MATCHING_FOR = "", RESUME_MATCHES = [], RESUME_MATCH_ERROR = "";
 let RESUME_MATCH_FILTER = "all";
+let SUPPORT_INBOX = null, SUPPORT_INBOX_LOADING = false, SUPPORT_INBOX_ERROR = "";
+let MY_SUPPORT_MESSAGES = null, MY_SUPPORT_LOADING = false, MY_SUPPORT_ERROR = "";
+let SUPPORT_CATEGORY_FILTER = "all", SUPPORT_RESPONSE_FILTER = "all";
+const SUPPORT_CATEGORIES = ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"];
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -155,7 +159,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -573,17 +577,62 @@ function internships(a) {
   const matches = (JOBS && JOBS.jobs) || [], L = matches.filter(j => /\b(?:intern(?:ship)?s?|externships?)\b/i.test([j.title, j.summary].filter(Boolean).join(" ")));
   renderJobListings(a, L, "No internship or externship listings are available right now. Check back later.");
 }
+async function loadMySupportMessages() {
+  if (!user || MY_SUPPORT_LOADING) return;
+  const uid = user.uid; MY_SUPPORT_LOADING = true; MY_SUPPORT_ERROR = "";
+  try {
+    const { collection, getDocs, query, where } = F.fs;
+    const result = await getDocs(query(collection(F.db, "support"), where("uid", "==", uid)));
+    if (user && user.uid === uid) MY_SUPPORT_MESSAGES = result.docs.map(item => Object.assign({ id: item.id }, item.data())).sort((left, right) => right.created - left.created);
+  } catch (error) {
+    if (user && user.uid === uid) { MY_SUPPORT_ERROR = "Couldn’t load your support messages: " + error.message; MY_SUPPORT_MESSAGES = [] }
+  } finally {
+    if (user && user.uid === uid) { MY_SUPPORT_LOADING = false; render() }
+  }
+}
+async function loadSupportInbox() {
+  if (!canManageSite() || SUPPORT_INBOX_LOADING) return;
+  const uid = user.uid; SUPPORT_INBOX_LOADING = true; SUPPORT_INBOX_ERROR = "";
+  try {
+    const { collection, getDocs } = F.fs, result = await getDocs(collection(F.db, "support"));
+    if (user && user.uid === uid && canManageSite()) SUPPORT_INBOX = result.docs.map(item => Object.assign({ id: item.id }, item.data())).sort((left, right) => right.created - left.created);
+  } catch (error) {
+    if (user && user.uid === uid) { SUPPORT_INBOX_ERROR = "Couldn’t load support inbox: " + error.message; SUPPORT_INBOX = [] }
+  } finally {
+    if (user && user.uid === uid) { SUPPORT_INBOX_LOADING = false; render() }
+  }
+}
+function mySupportHistory(a) {
+  if (MY_SUPPORT_MESSAGES === null && !MY_SUPPORT_LOADING) loadMySupportMessages();
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Your support requests"));
+  const refresh = mk("button", "btn alt", "Refresh support history"); refresh.style.marginTop = "8px"; refresh.onclick = () => { MY_SUPPORT_MESSAGES = null; loadMySupportMessages(); render() }; box.appendChild(refresh);
+  if (MY_SUPPORT_ERROR) box.appendChild(mk("p", "note", MY_SUPPORT_ERROR));
+  else if (MY_SUPPORT_LOADING) box.appendChild(mk("p", "note", "Loading your support requests…"));
+  else if (!MY_SUPPORT_MESSAGES || !MY_SUPPORT_MESSAGES.length) box.appendChild(mk("p", "note", "You haven’t sent any support requests yet."));
+  (MY_SUPPORT_MESSAGES || []).forEach(item => {
+    const card = mk("article", "card"); card.appendChild(mk("h3", null, item.type + " • " + new Date(item.created).toLocaleString()));
+    card.appendChild(mk("p", null, item.text));
+    if (item.response) {
+      card.appendChild(mk("p", "note", "H3 Certified replied • " + new Date(item.respondedAt).toLocaleString()));
+      card.appendChild(mk("p", null, item.response));
+    } else card.appendChild(mk("p", "note", "Awaiting a reply. Replies appear here and are not emailed."));
+    box.appendChild(card);
+  });
+  a.appendChild(box);
+}
 function support(a) {
   a.appendChild(mk("h2", null, "Support")); const f = mk("div", "box"); f.appendChild(mk("h3", null, "Ask a question or leave a comment"));
   const donation = mk("p", "note", "Want to help keep H3 Certified growing? "); const donationLink = mk("a", null, "Visit the Donations page"); donationLink.href = "#donations"; donation.appendChild(donationLink); a.appendChild(donation);
   if (!user) f.appendChild(mk("p", "note", on ? "Sign in to send a message." : "Messages turn on once accounts are set up."));
   else {
-    const sel = mk("select"); ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"].forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
+    const sel = mk("select"); SUPPORT_CATEGORIES.forEach(t => { const o = mk("option", null, t); o.value = t; sel.appendChild(o) });
     const ta = mk("textarea"); ta.rows = 4; ta.maxLength = 2000; ta.placeholder = "Your message"; ta.setAttribute("aria-label", "Message"); const b = mk("button", "btn", "Send");
     [sel, ta, b].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
-    b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
+    f.appendChild(mk("p", "note", "Replies are shown in your Support history and are not emailed."));
+    b.onclick = async () => { const t = ta.value.trim(), name = (user.displayName || user.email.split("@")[0]).slice(0, 60); if (!t) { msg = "Write a message first."; render(); return } b.disabled = true; try { assertContentAllowed(t, name); await F.fs.addDoc(F.fs.collection(F.db, "support"), { uid: user.uid, name, type: sel.value, text: t, created: Date.now() }); MY_SUPPORT_MESSAGES = null; msg = "Thanks! Your message was sent." } catch (e) { msg = "Couldn’t send: " + e.message } render() }
   }
   a.appendChild(f);
+  if (user) mySupportHistory(a);
 }
 function updates(a) {
   a.appendChild(mk("h2", null, "Site updates"));
@@ -1162,6 +1211,57 @@ function adminReportsPanel(a) {
   });
   a.appendChild(box);
 }
+function supportInboxPanel(a) {
+  if (!canManageSite()) return;
+  if (SUPPORT_INBOX === null && !SUPPORT_INBOX_LOADING) loadSupportInbox();
+  const box = mk("section", "box"); box.appendChild(mk("h3", null, "Support inbox"));
+  box.appendChild(mk("p", "note", "Read support requests and reply here. Replies appear in the sender’s Support history and are not emailed."));
+  if (SUPPORT_INBOX_ERROR) {
+    box.appendChild(mk("p", "note", SUPPORT_INBOX_ERROR));
+    const retry = mk("button", "btn alt", "Reload support requests"); retry.onclick = () => { SUPPORT_INBOX = null; loadSupportInbox() }; box.appendChild(retry);
+  } else if (SUPPORT_INBOX_LOADING) box.appendChild(mk("p", "note", "Loading support requests…"));
+  else {
+    const refresh = mk("button", "btn alt", "Refresh support requests"); refresh.style.marginBottom = "8px"; refresh.onclick = () => { SUPPORT_INBOX = null; loadSupportInbox(); render() }; box.appendChild(refresh);
+    const filters = mk("div", "dd"), category = mk("select"), responseStatus = mk("select");
+    category.setAttribute("aria-label", "Filter support by category"); responseStatus.setAttribute("aria-label", "Filter support by response status");
+    [["all", "All categories"]].concat(SUPPORT_CATEGORIES.map(value => [value, value])).forEach(([value, label]) => { const option = mk("option", null, label); option.value = value; category.appendChild(option) });
+    [["all", "All requests"], ["waiting", "Awaiting reply"], ["replied", "Replied"]].forEach(([value, label]) => { const option = mk("option", null, label); option.value = value; responseStatus.appendChild(option) });
+    category.value = SUPPORT_CATEGORY_FILTER; responseStatus.value = SUPPORT_RESPONSE_FILTER;
+    category.onchange = () => { SUPPORT_CATEGORY_FILTER = category.value; render() };
+    responseStatus.onchange = () => { SUPPORT_RESPONSE_FILTER = responseStatus.value; render() };
+    const label = (title, control) => { const wrapper = mk("label", "sel"); wrapper.appendChild(mk("span", "sel-l", title)); wrapper.appendChild(control); return wrapper };
+    filters.appendChild(label("Category", category)); filters.appendChild(label("Response status", responseStatus)); box.appendChild(filters);
+    const messages = (SUPPORT_INBOX || []).filter(item =>
+      (SUPPORT_CATEGORY_FILTER === "all" || item.type === SUPPORT_CATEGORY_FILTER)
+      && (SUPPORT_RESPONSE_FILTER === "all" || (SUPPORT_RESPONSE_FILTER === "replied" ? !!item.response : !item.response))
+    );
+    if (!messages.length) box.appendChild(mk("p", "note", SUPPORT_INBOX && SUPPORT_INBOX.length ? "No support requests match these filters." : "No support requests yet."));
+    messages.forEach(item => {
+      const card = mk("article", "card"), heading = item.type + " • " + (item.name || "Member") + " • " + new Date(item.created).toLocaleString();
+      card.appendChild(mk("h3", null, heading)); card.appendChild(mk("p", null, item.text));
+      if (item.response) card.appendChild(mk("p", "note", "Last replied " + new Date(item.respondedAt).toLocaleString()));
+      const reply = mk("textarea"); reply.rows = 3; reply.maxLength = 2000; reply.value = item.response || ""; reply.placeholder = "Write a reply visible to the sender in Support"; reply.setAttribute("aria-label", "Reply to " + (item.name || "member") + " — " + item.type);
+      const save = mk("button", "btn", item.response ? "Update reply" : "Send reply"); save.style.marginTop = "8px";
+      const status = mk("p", "note"); status.setAttribute("role", "status");
+      save.onclick = async () => {
+        const text = reply.value.trim();
+        if (!text) { status.textContent = "Write a reply before saving."; reply.focus(); return }
+        save.disabled = true; status.textContent = "Saving reply…";
+        try {
+          assertContentAllowed(text);
+          const respondedAt = Date.now();
+          await F.fs.updateDoc(F.fs.doc(F.db, "support", item.id), { response: text, respondedAt, respondedBy: user.uid });
+          SUPPORT_INBOX = SUPPORT_INBOX.map(message => message.id === item.id ? Object.assign({}, message, { response: text, respondedAt, respondedBy: user.uid }) : message);
+          msg = "Support reply saved."; render();
+        } catch (error) {
+          status.textContent = "Couldn’t save reply: " + error.message; save.disabled = false;
+        }
+      };
+      card.appendChild(reply); card.appendChild(save); card.appendChild(status); box.appendChild(card);
+    });
+  }
+  a.appendChild(box);
+}
 function adminPortal(a) {
   a.appendChild(mk("h2", null, "Admin Portal"));
   if (!user) {
@@ -1189,6 +1289,7 @@ function adminPortal(a) {
   if (canManageSite()) maintenancePanel(a);
   if (canEditUpdates()) updatesAdminPanel(a);
   if (canModerateContent()) adminReportsPanel(a);
+  if (canManageSite()) supportInboxPanel(a);
   if (ADMIN_ROLE === "owner") adminRolesPanel(a);
 }
 function maintenancePage(a) {
