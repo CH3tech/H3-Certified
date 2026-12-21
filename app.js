@@ -437,10 +437,6 @@ function portfolio(a) {
   if (PORTFOLIO_CREATE_MODE) {
     const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" };
     heading.appendChild(back);
-  } else if (!PORTFOLIO_PROFILE_ROUTE || isOwnPage) {
-    const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button";
-    createPost.onclick = () => { location.hash = "portfolio-create" };
-    heading.appendChild(createPost);
   }
   a.appendChild(heading);
   if (PORTFOLIO_PROFILE_ROUTE) {
@@ -460,63 +456,66 @@ function portfolio(a) {
     if (profileState && profileState.error) { a.appendChild(mk("p", "note", profileState.error)); return }
     if (profileState && !profileState.uid) { a.appendChild(mk("p", "note", "No account was found for that username.")); return }
   } else if (!PORTFOLIO_CREATE_MODE) {
-    a.appendChild(mk("p", "note", "Browse project uploads from all members and share your own work. Portfolio pages and comments are available to signed-in members."));
+    a.appendChild(mk("p", "note", "Browse project uploads from all members. To publish your own work, choose Create portfolio post from the Account menu. Portfolio pages and comments are available to signed-in members."));
     if (username) {
       const ownPage = mk("button", "btn alt", "View my live portfolio"); ownPage.onclick = () => { location.hash = "portfolio/" + username }; a.appendChild(ownPage);
     }
   }
-  a.appendChild(mk("p", "note", PORTFOLIO_CREATE_MODE ? "Add a title, description, and at least one project photo. Videos and build instructions are optional." : "Share projects with a title, description, photos or videos, and optional build instructions. Only upload content you have permission to publish."));
-  const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
-  if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
-    f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
-  } else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
-  else {
-    f.appendChild(mk("h3", null, "Share a project"));
-    const draft = portfolioDraft || {};
-    if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification saved in your account. The published post will credit the source."));
-    const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
-    const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
-    ps.value = draft.projectId || "";
-    const certificationSelect = mk("select"); certificationSelect.setAttribute("aria-label", "Certification used (optional)"); certificationSelect.style.cssText = ps.style.cssText;
-    const noCertification = mk("option", null, "Certification used (optional) — none"); noCertification.value = ""; certificationSelect.appendChild(noCertification);
-    const availableCertifications = courses.filter(course => {
-      const progress = mine[course.id] || {};
-      return progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed;
-    });
-    availableCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
-    certificationSelect.value = draft.certificationId || "";
-    const certificationNote = availableCertifications.length
-      ? mk("p", "note", "Choose a certification saved in your library, in progress, or marked complete. This is self-reported.")
-      : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
-    const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
-    const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
-    const files = mk("input"); files.type = "file"; files.multiple = true; files.required = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos (at least one required) and optional videos");
-    const limits = mk("p", "note", "Upload at least one photo to show your project. Add up to 5 photos or videos total. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
-    const status = mk("p", "note"); status.setAttribute("role", "status");
-    const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins, files];
-    portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
-    [ti, ps, certificationSelect, certificationNote, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
-    b.onclick = async () => {
-      const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
-      if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
-      if (!ta.value.trim()) { status.textContent = "Add a project description."; ta.focus(); return }
-      if (steps.length > 30 || steps.some(step => step.length > 300)) { status.textContent = "Use no more than 30 instruction lines, with at most 300 characters per line."; ins.focus(); return }
-      try { validatePortfolioFiles(selected); assertContentAllowed(selected.map(file => file.name)) } catch (error) { status.textContent = error.message; files.focus(); return }
-      b.disabled = true; fields.forEach(field => { field.disabled = true });
-      try {
-        await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
-          status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
-        }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
-        portfolioDraft = null;
-        if (PORTFOLIO_CREATE_MODE) location.hash = "portfolio";
-      } catch (error) {
-        status.textContent = "Could not publish project: " + error.message;
-      } finally {
-        if (b.isConnected) { b.disabled = false; fields.forEach(field => { field.disabled = false }) }
-      }
-    };
+  if (PORTFOLIO_CREATE_MODE) {
+    a.appendChild(mk("p", "note", "Add a title, description, and at least one project photo. Videos and build instructions are optional."));
+    const f = mk("div", "box"); f.id = "portfolioCreate"; f.classList.add("portfolio-create");
+    if (PORTFOLIO_PROFILE_ROUTE && !isOwnPage) {
+      f.appendChild(mk("p", "note", "You can browse and comment on this portfolio. Use “Copy project details” on an entry to start your own post."));
+    } else if (!(mine.profile && mine.profile.usernameKey)) f.appendChild(mk("p", "note", "Choose a unique username on the Account tab before you publish."));
+    else {
+      f.appendChild(mk("h3", null, "Share a project"));
+      const draft = portfolioDraft || {};
+      if (draft.copiedFrom) f.appendChild(mk("p", "note", "Copied details from " + (draft.copiedFromName || "another member") + ". Media and certification are not copied; add your own files and choose a certification saved in your account. The published post will credit the source."));
+      const ti = mk("input"); ti.placeholder = "Title"; ti.maxLength = 120; ti.value = draft.title || ""; ti.setAttribute("aria-label", "Title");
+      const ps = mk("select"); ps.setAttribute("aria-label", "Related project"); ps.style.cssText = "width:100%;padding:10px;border:2px solid var(--bd);background:var(--field);color:var(--tx)"; const o0 = mk("option", null, "Related project (optional)"); o0.value = ""; ps.appendChild(o0); (PRJ || []).forEach(p => { const o = mk("option", null, p.title); o.value = p.id; ps.appendChild(o) });
+      ps.value = draft.projectId || "";
+      const certificationSelect = mk("select"); certificationSelect.setAttribute("aria-label", "Certification used (optional)"); certificationSelect.style.cssText = ps.style.cssText;
+      const noCertification = mk("option", null, "Certification used (optional) — none"); noCertification.value = ""; certificationSelect.appendChild(noCertification);
+      const availableCertifications = courses.filter(course => {
+        const progress = mine[course.id] || {};
+        return progress.saved || progress.status === "progress" || progress.status === "completed" || progress.completed;
+      });
+      availableCertifications.forEach(course => { const option = mk("option", null, course.title + " — " + course.provider); option.value = course.id; certificationSelect.appendChild(option) });
+      certificationSelect.value = draft.certificationId || "";
+      const certificationNote = availableCertifications.length
+        ? mk("p", "note", "Choose a certification saved in your library, in progress, or marked complete. This is self-reported.")
+        : mk("p", "note", "No saved, in-progress, or completed certifications are in your account yet. This field is optional.");
+      const ta = mk("textarea"); ta.rows = 6; ta.maxLength = 5000; ta.placeholder = "Describe what you built, what it does, and what you learned…"; ta.value = draft.body || ""; ta.setAttribute("aria-label", "Project description");
+      const ins = mk("textarea"); ins.rows = 5; ins.maxLength = 9000; ins.placeholder = "Optional: add one build instruction per line"; ins.value = draft.instructions || ""; ins.setAttribute("aria-label", "Optional project instructions");
+      const files = mk("input"); files.type = "file"; files.multiple = true; files.required = true; files.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; files.setAttribute("aria-label", "Project photos (at least one required) and optional videos");
+      const limits = mk("p", "note", "Upload at least one photo to show your project. Add up to 5 photos or videos total. Images: 10 MB max each. Videos: 50 MB max each (MP4, WebM, or MOV).");
+      const status = mk("p", "note"); status.setAttribute("role", "status");
+      const b = mk("button", "btn", "Publish project"); b.type = "button"; const fields = [ti, ps, certificationSelect, ta, ins, files];
+      portfolioForm = { title: ti, projectId: ps, body: ta, instructions: ins, files };
+      [ti, ps, certificationSelect, certificationNote, ta, ins, files, limits, b, status].forEach(e => { e.style.marginTop = "8px"; f.appendChild(e) });
+      b.onclick = async () => {
+        const selected = Array.from(files.files || []), steps = ins.value.split(/\r?\n/).map(step => step.trim()).filter(Boolean);
+        if (!ti.value.trim()) { status.textContent = "Add a project title."; ti.focus(); return }
+        if (!ta.value.trim()) { status.textContent = "Add a project description."; ta.focus(); return }
+        if (steps.length > 30 || steps.some(step => step.length > 300)) { status.textContent = "Use no more than 30 instruction lines, with at most 300 characters per line."; ins.focus(); return }
+        try { validatePortfolioFiles(selected); assertContentAllowed(selected.map(file => file.name)) } catch (error) { status.textContent = error.message; files.focus(); return }
+        b.disabled = true; fields.forEach(field => { field.disabled = true });
+        try {
+          await publish(ti.value.trim(), ps.value, certificationSelect.value, ta.value.trim(), steps.join("\n"), selected, (index, progress) => {
+            status.textContent = "Uploading media " + (index + 1) + " of " + selected.length + " (" + Math.round(progress * 100) + "%)…";
+          }, draft.copiedFrom ? { id: draft.copiedFrom, name: draft.copiedFromName || "Member" } : null);
+          portfolioDraft = null;
+          if (PORTFOLIO_CREATE_MODE) location.hash = "portfolio";
+        } catch (error) {
+          status.textContent = "Could not publish project: " + error.message;
+        } finally {
+          if (b.isConnected) { b.disabled = false; fields.forEach(field => { field.disabled = false }) }
+        }
+      };
+    }
+    a.appendChild(f);
+    return;
   }
-  if (PORTFOLIO_CREATE_MODE) { a.appendChild(f); return }
   const posts = PORTFOLIO_PROFILE_ROUTE ? (profileState && profileState.posts || []) : POSTS;
   const feed = mk("section", "portfolio-feed"); feed.setAttribute("aria-label", "Recent portfolio projects");
   feed.appendChild(mk("h3", null, "Recent project uploads"));
@@ -550,7 +549,6 @@ function portfolio(a) {
     }
   }
   a.appendChild(feed);
-  a.appendChild(f);
 }
 function copyPortfolioDetails(post) {
   portfolioDraft = { title: post.title || "", projectId: post.projectId || "", body: post.body || "", instructions: post.instructions || "", copiedFrom: post.id, copiedFromName: post.name || "Member" };
@@ -1442,7 +1440,7 @@ const NAV_GROUPS = [
   { label: "About Us", entries: [{ view: "about", label: "About Us" }] },
   { label: "Support", entries: [{ view: "support", label: "Support" }, { view: "updates", label: "Updates" }, { view: "donations", label: "Donations" }] },
   { label: "Work", entries: [{ view: "jobs", label: "Jobs" }, { view: "internships", label: "Internships" }, { view: "projects", label: "Projects" }] },
-  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }] }
+  { label: "Account", entries: [{ view: "account", label: "Account" }, { view: "portfolio", label: "Portfolio" }, { view: "portfolio-create", label: "Create portfolio post" }] }
 ];
 function closeNavMenus() {
   const n = $("nav"); if (!n) return;
@@ -1459,7 +1457,7 @@ function render() {
   const route = location.hash.slice(1) || "browse", portfolioRoute = /^portfolio\/([a-z0-9_]{3,20})$/i.exec(route), portfolioCreateRoute = route === "portfolio-create";
   PORTFOLIO_CREATE_MODE = portfolioCreateRoute;
   PORTFOLIO_PROFILE_ROUTE = portfolioRoute ? portfolioRoute[1].toLowerCase() : "";
-  view = portfolioRoute || portfolioCreateRoute ? "portfolio" : route;
+  view = portfolioRoute ? "portfolio" : route;
   if (!NAV_GROUPS.some(group => group.entries.some(entry => entry.view === view)) && !["login", "privacy", "cookies", "terms", "admin"].includes(view)) view = "browse";
   if (view === "login" && user) { location.hash = "account"; return }
   const n = $("nav"); n.textContent = "";
@@ -1513,7 +1511,7 @@ function render() {
   if (view === "admin") adminPortal(a);
   else if (F && SITE_SETTINGS_ERROR && !canManageSite()) { a.appendChild(mk("h2", null, "Site status unavailable")); a.appendChild(mk("p", "note", SITE_SETTINGS_ERROR)); a.appendChild(mk("p", "note", "Reload the site to check availability again.")) }
   else if (SITE_SETTINGS && SITE_SETTINGS.maintenance && !canManageSite()) maintenancePage(a);
-  else ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, jobs, internships, support, updates, donations, account, login: account }[view] || browse)(a);
+  else ({ privacy: a => legal(a, "privacy"), cookies: a => legal(a, "cookies"), terms: a => legal(a, "terms"), browse, about, library, projects: projectsView, portfolio, "portfolio-create": portfolio, jobs, internships, support, updates, donations, account, login: account }[view] || browse)(a);
   syncPolicyGate();
 }
 document.addEventListener("click", event => { const n = $("nav"); if (n && !n.contains(event.target)) closeNavMenus() });

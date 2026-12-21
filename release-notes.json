@@ -3,7 +3,7 @@
     "version": "1.9.0",
     "publishedAt": "2026-12-21T19:30:07+09:00",
     "title": "Dedicated portfolio post composer",
-    "body": "Create a post now opens on its own page, with a back button to return to the live portfolio feed."
+    "body": "Post creation is available from the Account menu and opens on its own page, with a back button to return to the live portfolio feed."
   },
   {
     "version": "1.8.0",
