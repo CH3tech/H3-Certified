@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.7.0",
+    "publishedAt": "2026-12-21T19:05:38+09:00",
+    "title": "Project suggestions and more search",
+    "body": "Projects can now be filtered by resume-matched or completed programs. Jobs, Internships, and Projects also have search fields."
+  },
+  {
     "version": "1.6.0",
     "publishedAt": "2026-12-21T19:01:19+09:00",
     "title": "Support inbox and in-site replies",

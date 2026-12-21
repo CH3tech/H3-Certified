@@ -29,6 +29,7 @@ let SUPPORT_INBOX = null, SUPPORT_INBOX_LOADING = false, SUPPORT_INBOX_ERROR = "
 let MY_SUPPORT_MESSAGES = null, MY_SUPPORT_LOADING = false, MY_SUPPORT_ERROR = "";
 let SUPPORT_CATEGORY_FILTER = "all", SUPPORT_RESPONSE_FILTER = "all";
 const SUPPORT_CATEGORIES = ["Beta feedback", "Question", "Comment", "Report a broken link", "Suggest a course"];
+let JOBS_SEARCH = "", INTERNSHIPS_SEARCH = "", PROJECTS_SEARCH = "", PROJECT_SUGGESTION_FILTER = "all";
 
 function hasCurrentPolicyConsent() {
   const consent = mine.profile && mine.profile.policyConsent;
@@ -159,7 +160,7 @@ async function init() {
   const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
-    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
+    user = u; mine = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
     render();
     if (u) { syncPolicyGate(); await loadAdminAccess(u); await Promise.all([loadMine(), syncUserDirectory(u)]) }
     render();
@@ -353,12 +354,53 @@ function about(a) { a.appendChild(mk("h2", null, "About us")); loadHtml(a, "cont
 function projectsView(a) {
   if (F && !PRLOADED) { PRLOADED = true; loadPR() }
   a.appendChild(mk("h2", null, "Projects")); a.appendChild(mk("p", "note", "Each project lists the certificates that prepare you for it. New and harder versions are added as new certificates arrive."));
-  (PRJ || []).forEach(p => {
-    const need = p.requires.map(id => courses.find(c => c.id === id)).filter(Boolean), miss = need.filter(c => !(mine[c.id] || {}).completed);
+  if (user && RES === null && !RESLOADED) { RESLOADED = true; loadRes() }
+  const resume = RES || {}, hasResume = !!(user && typeof resume.data === "string" && resume.data.startsWith("data:"));
+  if (hasResume) startResumeMatching(resume, resumeMatchKey(resume));
+  const completedIds = new Set(courses.filter(course => programStatus(mine[course.id] || {}) === "completed").map(course => course.id));
+  if ((PROJECT_SUGGESTION_FILTER === "resume" && !hasResume) || (PROJECT_SUGGESTION_FILTER === "completed" && !completedIds.size)) PROJECT_SUGGESTION_FILTER = "all";
+  const resumeCourseIds = new Set(RESUME_MATCHES.map(match => match.course.id));
+  const search = mk("input"); search.type = "search"; search.id = "projectSearch"; search.placeholder = "Search projects or required programs"; search.value = PROJECTS_SEARCH; search.setAttribute("aria-label", "Search projects or required programs");
+  search.oninput = () => { PROJECTS_SEARCH = search.value; render(); const next = $("projectSearch"); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) } };
+  const filter = mk("select"); filter.setAttribute("aria-label", "Filter project suggestions");
+  [["all", "All projects"], ["resume", "Suggested by resume"], ["completed", "Suggested by completed programs"]].forEach(([value, label]) => {
+    const option = mk("option", null, label); option.value = value; option.disabled = (value === "resume" && !hasResume) || (value === "completed" && !completedIds.size); filter.appendChild(option);
+  });
+  filter.value = PROJECT_SUGGESTION_FILTER; filter.onchange = () => { PROJECT_SUGGESTION_FILTER = filter.value; render() };
+  const filters = mk("div", "dd"), searchLabel = mk("label", "sel"), filterLabel = mk("label", "sel");
+  searchLabel.appendChild(mk("span", "sel-l", "Search")); searchLabel.appendChild(search);
+  filterLabel.appendChild(mk("span", "sel-l", "Suggestions")); filterLabel.appendChild(filter);
+  filters.appendChild(searchLabel); filters.appendChild(filterLabel); a.appendChild(filters);
+  if (user && hasResume && RESUME_MATCHING_FOR) a.appendChild(mk("p", "note", "Checking resume topics on this device…"));
+  else if (user && hasResume && RESUME_MATCH_ERROR) a.appendChild(mk("p", "note", RESUME_MATCH_ERROR));
+  else if (user) a.appendChild(mk("p", "note", "Resume suggestions are based on required programs matched to your resume. Completed-program suggestions use projects that require at least one certificate you completed."));
+  else a.appendChild(mk("p", "note", "Sign in, upload a resume, or complete programs to enable project suggestions."));
+  const searchTerm = PROJECTS_SEARCH.trim().toLowerCase();
+  const matchingProjects = (PRJ || []).filter(project => {
+    const resumePrereqs = project.requires.filter(id => resumeCourseIds.has(id));
+    const completedPrereqs = project.requires.filter(id => completedIds.has(id));
+    const requiredCourses = project.requires.map(id => courses.find(course => course.id === id)).filter(Boolean);
+    const text = [project.title, project.summary, ...requiredCourses.flatMap(course => [course.title, course.provider, course.category])].join(" ").toLowerCase();
+    return (!searchTerm || text.includes(searchTerm))
+      && (PROJECT_SUGGESTION_FILTER === "all" || (PROJECT_SUGGESTION_FILTER === "resume" ? resumePrereqs.length > 0 : completedPrereqs.length > 0));
+  });
+  if (!matchingProjects.length) {
+    const message = PROJECT_SUGGESTION_FILTER === "resume" && RESUME_MATCHING_FOR ? "Checking resume topics…" : PROJECT_SUGGESTION_FILTER === "resume" && RESUME_MATCH_ERROR ? RESUME_MATCH_ERROR : PROJECT_SUGGESTION_FILTER !== "all" ? "No projects match this suggestion filter." : searchTerm ? "No projects match your search." : "No projects are available right now.";
+    a.appendChild(mk("p", "note", message)); return;
+  }
+  a.appendChild(mk("p", "note", "Showing " + matchingProjects.length + " of " + (PRJ || []).length + " projects."));
+  matchingProjects.forEach(p => {
+    const need = p.requires.map(id => courses.find(c => c.id === id)).filter(Boolean), miss = need.filter(c => programStatus(mine[c.id] || {}) !== "completed");
+    const resumePrereqs = need.filter(c => resumeCourseIds.has(c.id)), completedPrereqs = need.filter(c => completedIds.has(c.id));
     const ready = user && !miss.length, pm = mine["proj_" + p.id] || {}, d = mk("div", "card"), h = mk("h3", null, p.title);
     h.appendChild(mk("span", "pill " + (pm.projectDone || ready ? "f" : "p"), pm.projectDone ? "Completed" : ready ? "Ready to start" : user ? miss.length + " to go" : "Requirements"));
     if ((p.level || 1) > 1) h.appendChild(mk("span", "pill p", "Level " + p.level)); if (p.auto) h.appendChild(mk("span", "pill p", "Auto-suggested"));
+    if (resumePrereqs.length) h.appendChild(mk("span", "resume-match-badge", "Resume match"));
+    if (completedPrereqs.length) h.appendChild(mk("span", "pill ok", "Based on completed programs"));
+    if (resumePrereqs.length || completedPrereqs.length) d.classList.add("project-suggestion");
     d.appendChild(h); d.appendChild(mk("div", "meta", p.summary));
+    if (resumePrereqs.length) d.appendChild(mk("div", "resume-match-topics", "Resume-matched programs: " + resumePrereqs.map(c => c.title).join(", ")));
+    if (completedPrereqs.length) d.appendChild(mk("div", "meta", "Completed programs: " + completedPrereqs.map(c => c.title).join(", ")));
     need.forEach(c => d.appendChild(mk("div", "meta", ((mine[c.id] || {}).completed ? "✓ " : "○ ") + c.title + (c.paid ? " (paid)" : ""))));
     const R = PR[p.id] || [], avg = k => (R.reduce((s, r) => s + r[k], 0) / R.length).toFixed(1);
     d.appendChild(mk("div", "meta", R.length ? "Usefulness " + avg("usefulness") + "/5 • Difficulty " + avg("difficulty") + "/5 (" + R.length + " ratings)" : "No ratings yet"));
@@ -551,15 +593,26 @@ function renderPortfolioMedia(card, post) {
     });
   });
 }
-function renderJobListings(a, L, emptyMessage) {
+function renderJobListings(a, L, emptyMessage, searchType) {
   const have = new Set(); courses.forEach(c => { if ((mine[c.id] || {}).completed) have.add(c.category) });
   const b = mk("div", "box");
   b.appendChild(mk("p", "note", user ? (have.size ? "Roles that match your completed certificates (" + [...have].join(", ") + ") are shown first. Matches are suggestions, not predictions." : "Complete certificates in your library and matching roles will appear first.") : "Sign in to see roles matched to your certificates."));
   if (JOBS && JOBS.updated) b.appendChild(mk("p", "note", "Last updated " + new Date(JOBS.updated).toLocaleDateString() + ". Always confirm details on the employer’s page."));
   a.appendChild(b);
-  if (!L.length && emptyMessage) a.appendChild(mk("p", "note", emptyMessage));
+  const isInternship = searchType === "internships", searchId = searchType + "Search";
+  const search = mk("input"); search.type = "search"; search.id = searchId; search.placeholder = isInternship ? "Search internships by title, company, location, or skill" : "Search jobs by title, company, location, or skill"; search.setAttribute("aria-label", isInternship ? "Search internships" : "Search jobs");
+  search.value = isInternship ? INTERNSHIPS_SEARCH : JOBS_SEARCH;
+  search.oninput = () => {
+    if (isInternship) INTERNSHIPS_SEARCH = search.value; else JOBS_SEARCH = search.value;
+    render(); const next = $(searchId); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length) }
+  };
+  a.appendChild(search);
+  const term = search.value.trim().toLowerCase();
+  const filtered = L.filter(job => !term || [job.title, job.company, job.location, job.summary, job.source, ...(job.tags || [])].filter(Boolean).join(" ").toLowerCase().includes(term));
+  if (!filtered.length) { a.appendChild(mk("p", "note", term ? "No listings match your search." : emptyMessage || "No listings are available right now.")); return }
+  a.appendChild(mk("p", "note", "Showing " + Math.min(filtered.length, 60) + (filtered.length > 60 ? " of " + filtered.length : "") + " listings."));
   const score = j => (j.tags || []).filter(t => have.has(t)).length;
-  [...L].sort((x, y) => score(y) - score(x)).slice(0, 60).forEach(j => {
+  [...filtered].sort((x, y) => score(y) - score(x)).slice(0, 60).forEach(j => {
     const d = mk("div", "card"), h = mk("h3");
     if (typeof j.url === "string" && j.url.startsWith("https://")) { const l = mk("a", null, j.title); l.href = j.url; l.target = "_blank"; l.rel = "noopener nofollow"; h.appendChild(l) } else h.textContent = j.title;
     if (score(j)) h.appendChild(mk("span", "pill f", "Matches your certificates")); if (j.source === "sample") h.appendChild(mk("span", "pill p", "Sample"));
@@ -570,12 +623,12 @@ function renderJobListings(a, L, emptyMessage) {
   if (L.some(j => j.source === "Adzuna")) { const p = mk("p", "note", "Listings by "); const l = mk("a", null, "Adzuna"); l.href = "https://www.adzuna.com"; l.target = "_blank"; l.rel = "noopener"; p.appendChild(l); p.appendChild(document.createTextNode(" (see Adzuna’s terms for the required logo).")); a.appendChild(p) }
   if (L.some(j => j.source === "USAJOBS")) a.appendChild(mk("p", "note", "Federal listings from USAJOBS.gov."));
 }
-function jobs(a) { a.appendChild(mk("h2", null, "Jobs & internships")); renderJobListings(a, (JOBS && JOBS.jobs) || []) }
+function jobs(a) { a.appendChild(mk("h2", null, "Jobs & internships")); renderJobListings(a, (JOBS && JOBS.jobs) || [], "", "jobs") }
 function internships(a) {
   a.appendChild(mk("h2", null, "Internships / Externships"));
   a.appendChild(mk("p", "note", "Explore internship and externship opportunities. Listings are provided by third-party sources and should be confirmed with the employer."));
   const matches = (JOBS && JOBS.jobs) || [], L = matches.filter(j => /\b(?:intern(?:ship)?s?|externships?)\b/i.test([j.title, j.summary].filter(Boolean).join(" ")));
-  renderJobListings(a, L, "No internship or externship listings are available right now. Check back later.");
+  renderJobListings(a, L, "No internship or externship listings are available right now. Check back later.", "internships");
 }
 async function loadMySupportMessages() {
   if (!user || MY_SUPPORT_LOADING) return;
@@ -985,7 +1038,7 @@ function photoBox(a) {
   row.appendChild(side); bx.appendChild(row); a.appendChild(bx);
 }
 async function loadRes() { try { const s = await F.fs.getDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume")); RES = s.exists() ? s.data() : {} } catch (e) { RES = {}; msg = "Couldn’t load resume: " + e.message } render() }
-async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p); RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all" } catch (e) { msg = "Couldn’t save: " + e.message } render() }
+async function saveRes(p) { try { assertContentAllowed(p.name || ""); await F.fs.setDoc(F.fs.doc(F.db, "users", user.uid, "files", "resume"), p, { merge: true }); RES = Object.assign(RES || {}, p); RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all" } catch (e) { msg = "Couldn’t save: " + e.message } render() }
 function resumeMatchKey(resume) { return [user.uid, resume.updated || "", resume.name || "", resume.size || "", resume.data.length].join(":") }
 function startResumeMatching(resume, key) {
   if (RESUME_MATCH_KEY === key) return;
