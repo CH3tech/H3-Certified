@@ -762,6 +762,13 @@
    "c13",
    "c08"
   ],
+  "resources": [
+   {
+    "title": "CS50x - Lecture 9 - Flask",
+    "channel": "CS50",
+    "url": "https://www.youtube.com/watch?v=am7POvSZ4GE"
+   }
+  ],
   "level": 2,
   "base": "auto-c13",
   "auto": true
@@ -774,6 +781,13 @@
    "c22",
    "c16"
   ],
+  "resources": [
+   {
+    "title": "NVIDIA and SONiC",
+    "channel": "NVIDIA",
+    "url": "https://www.youtube.com/watch?v=e0aUrrEFQuw"
+   }
+  ],
   "level": 2,
   "base": "auto-c22",
   "auto": true
@@ -785,6 +799,13 @@
   "requires": [
    "c28",
    "c32"
+  ],
+  "resources": [
+   {
+    "title": "Azure architecture and networking | AZ-900 | Video 3",
+    "channel": "Microsoft Learn",
+    "url": "https://www.youtube.com/watch?v=OWmC6K1O6lo"
+   }
   ],
   "level": 2,
   "base": "auto-c28",
