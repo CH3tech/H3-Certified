@@ -425,6 +425,8 @@ function portfolio(a) {
     a.appendChild(mk("h2", null, PORTFOLIO_CREATE_MODE ? "Create a post" : "Portfolio"));
     if (PORTFOLIO_CREATE_MODE) {
       const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" }; a.appendChild(back);
+    } else {
+      const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button"; createPost.onclick = () => { location.hash = "portfolio-create" }; a.appendChild(createPost);
     }
     a.appendChild(mk("p", "note", on ? "Sign in to browse portfolio uploads, view live portfolio pages, comment, or publish your own work." : "Portfolio features turn on once accounts are set up."));
     const signIn = mk("button", "btn", "Sign in"); signIn.onclick = () => { location.hash = "account" }; a.appendChild(signIn); return;
@@ -438,6 +440,9 @@ function portfolio(a) {
   if (PORTFOLIO_CREATE_MODE) {
     const back = mk("button", "btn alt", "Back to live posts"); back.type = "button"; back.onclick = () => { location.hash = "portfolio" };
     heading.appendChild(back);
+  } else if (!PORTFOLIO_PROFILE_ROUTE) {
+    const createPost = mk("button", "btn alt", "Create a post"); createPost.type = "button"; createPost.onclick = () => { location.hash = "portfolio-create" };
+    heading.appendChild(createPost);
   }
   a.appendChild(heading);
   if (PORTFOLIO_PROFILE_ROUTE) {
@@ -457,7 +462,7 @@ function portfolio(a) {
     if (profileState && profileState.error) { a.appendChild(mk("p", "note", profileState.error)); return }
     if (profileState && !profileState.uid) { a.appendChild(mk("p", "note", "No account was found for that username.")); return }
   } else if (!PORTFOLIO_CREATE_MODE) {
-    a.appendChild(mk("p", "note", "Browse project uploads from all members. To publish your own work, choose Create portfolio post from the Account menu. Portfolio pages and comments are available to signed-in members."));
+    a.appendChild(mk("p", "note", "Browse project uploads from all members. Use Create a post to share your own work. Portfolio pages and comments are available to signed-in members."));
     if (username) {
       const ownPage = mk("button", "btn alt", "View my live portfolio"); ownPage.onclick = () => { location.hash = "portfolio/" + username }; a.appendChild(ownPage);
     }

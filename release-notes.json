@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.11.0",
+    "publishedAt": "2026-12-21T20:11:55+09:00",
+    "title": "Create posts from the live Portfolio feed",
+    "body": "A Create a post button on the live Portfolio page opens the dedicated composer."
+  },
+  {
     "version": "1.10.0",
     "publishedAt": "2026-12-21T20:02:38+09:00",
     "title": "Likes and comments in the Portfolio feed",
