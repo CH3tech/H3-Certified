@@ -810,5 +810,45 @@
   "level": 2,
   "base": "auto-c28",
   "auto": true
+ },
+ {
+  "id": "auto-c29-l2",
+  "title": "AI mini-project: Generative AI Basics (Level 2)",
+  "summary": "Harder version. Build a small demo that uses what you learned in Generative AI Basics, then write up what worked and what didn't. Then extend it using Agentic AI Explained, and document your design choices.",
+  "requires": [
+   "c29",
+   "c01"
+  ],
+  "level": 2,
+  "base": "auto-c29",
+  "auto": true
+ },
+ {
+  "id": "p5-l3",
+  "title": "Home network security checklist (Level 3)",
+  "summary": "Harder version. Audit a home network and write a plain-language security checklist. Then extend it using Cybersecurity Essentials, and document your design choices.",
+  "requires": [
+   "c16",
+   "c25",
+   "c22",
+   "c34"
+  ],
+  "level": 3,
+  "base": "p5-l2",
+  "auto": true
+ },
+ {
+  "id": "p6-l3",
+  "title": "Engineering calculation notebook (Level 3)",
+  "summary": "Harder version. Solve an engineering problem in MATLAB and Python and compare results. Then extend it using Building Robot in Isaac Sim, and document your design choices.",
+  "requires": [
+   "c07",
+   "c08",
+   "c02",
+   "c03"
+  ],
+  "level": 3,
+  "base": "p6-l2",
+  "auto": true
  }
 ]
