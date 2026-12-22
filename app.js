@@ -1,4 +1,4 @@
-import { cfg } from "./firebase-config.js";
+import { cfg, APP_CHECK_SITE_KEY } from "./firebase-config.js";
 import { assertContentAllowed } from "./content-moderation.js";
 import { getResumeMatches } from "./resume-matching.js";
 import { PORTFOLIO_STORAGE_URL } from "./portfolio-storage-config.js";
@@ -198,7 +198,16 @@ async function init() {
   render();
   if (!on) return;
   const [a, au, fs, st] = await Promise.all(["app", "auth", "firestore", "storage"].map(m => import(B + "firebase-" + m + ".js")));
-  const app = a.initializeApp(cfg); F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
+  const app = a.initializeApp(cfg);
+  if (APP_CHECK_SITE_KEY) {
+    try {
+      const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(B + "firebase-app-check.js");
+      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    } catch (error) {
+      msg = "Couldn’t initialize Firebase App Check: " + error.message; render(); return;
+    }
+  }
+  F = { au, fs, st, auth: au.getAuth(app), db: fs.getFirestore(app), storage: st.getStorage(app) };
   await Promise.all([loadSiteSettings(), loadAnnouncements()]);
   au.onAuthStateChanged(F.auth, async u => {
     user = u; mine = {}; UI_LANGUAGE = "en"; PORTFOLIO_LIKES = {}; RES = null; RESLOADED = false; RESUME_MATCH_KEY = ""; RESUME_MATCHING_FOR = ""; RESUME_MATCHES = []; RESUME_MATCH_ERROR = ""; RESUME_MATCH_FILTER = "all"; PROJECT_SUGGESTION_FILTER = "all"; JOBS_SUGGESTION_FILTER = "all"; INTERNSHIPS_SUGGESTION_FILTER = "all"; SUPPORT_INBOX = null; SUPPORT_INBOX_LOADING = false; SUPPORT_INBOX_ERROR = ""; MY_SUPPORT_MESSAGES = null; MY_SUPPORT_LOADING = false; MY_SUPPORT_ERROR = ""; MY_SUPPORT_PAGE = 1; MY_SUPPORT_OPEN = false; SUPPORT_INBOX_PAGE = 1; SUPPORT_CATEGORY_FILTER = "all"; SUPPORT_RESPONSE_FILTER = "all"; ADMIN_ROLE = ""; ADMIN_ACCESS_ERROR = ""; ADMIN_ACCESS_LOADED = !u; ADMIN_ASSIGNED_ROLES = null; ADMIN_REPORTS = null; ADMIN_ROLES_ERROR = ""; ADMIN_REPORTS_ERROR = "";
@@ -1777,6 +1786,11 @@ function dangerBox(a) {
 async function delAccount() {
   try {
     const account = user, { collection, getDoc, getDocs, deleteDoc, doc, query, where, writeBatch } = F.fs, uid = account.uid;
+    const token = await account.getIdTokenResult(true), authTime = token.claims.auth_time;
+    const age = Date.now() / 1000 - authTime;
+    if (typeof authTime !== "number" || !Number.isFinite(age) || age < -60 || age > 240) {
+      throw new Error("Sign out, sign in again, and immediately retry account deletion before any data is removed.");
+    }
     const kill = async q => { const s = await getDocs(q); for (const d of s.docs) await deleteDoc(d.ref) };
     const posts = await getDocs(collection(F.db, "portfolio"));
     for (const post of posts.docs) {

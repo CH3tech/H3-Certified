@@ -7,3 +7,6 @@ export const cfg = {
   messagingSenderId: "536233578772",
   appId: "1:536233578772:web:babbedffff833e624a3201"
 };
+
+// Public reCAPTCHA Enterprise site key, restricted to the production hostname.
+export const APP_CHECK_SITE_KEY = "6LcdS04uAAAAAJTv2AcYSrXknTflhkEc7siTRltl";
