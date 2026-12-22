@@ -18,6 +18,10 @@ service firebase.storage {
         || firestore.get(/databases/(default)/documents/siteSettings/site).data.maintenance != true
         || isSiteAdmin();
     }
+    function ownsPortfolioPost(uid, postId) {
+      return firestore.exists(/databases/(default)/documents/portfolio/$(postId))
+        && firestore.get(/databases/(default)/documents/portfolio/$(postId)).data.uid == uid;
+    }
     function hasPortfolioReport(postId) {
       return firestore.get(/databases/(default)/documents/reports/$('portfolio_' + postId)).data.type == 'portfolio'
         && firestore.get(/databases/(default)/documents/reports/$('portfolio_' + postId)).data.targetId == postId;
@@ -30,6 +34,7 @@ service firebase.storage {
     match /portfolio/{uid}/{postId}/{fileName} {
       allow read: if request.auth != null && siteOpen();
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && ownsPortfolioPost(uid, postId)
         && fileName.matches('^0[1-5]-media$')
         && (request.resource.contentType.matches('^image/(jpeg|png|webp|gif)$')
           && request.resource.size <= 10 * 1024 * 1024

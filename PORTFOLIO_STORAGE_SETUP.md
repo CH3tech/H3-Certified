@@ -2,6 +2,8 @@
 
 Portfolio photo, video, and file uploads are currently unreleased and disabled in the site. Do not deploy this Worker or configure R2 yet. This document records the setup steps for a future release. When enabled, the feature will use a private Cloudflare R2 bucket through a Cloudflare Worker, and every upload, media view, download, and removal request will require a valid Firebase sign-in token.
 
+Uploads are accepted only for an existing Firestore Portfolio post owned by the signed-in account. Keep uploads disabled until the post-creation flow creates an authorized post before uploading its files; do not enable uploads while the client uploads first and creates the post afterward.
+
 ## 1. Create the R2 bucket
 
 1. Create or sign in to a Cloudflare account and open **R2 Object Storage**.

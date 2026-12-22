@@ -4,7 +4,7 @@ import { getResumeMatches } from "./resume-matching.js";
 import { PORTFOLIO_STORAGE_URL } from "./portfolio-storage-config.js";
 import { LANGUAGES, translate } from "./i18n.js";
 const REPO = "YOUR-USERNAME/YOUR-REPO"; // set after creating your GitHub repo
-const B = "https://www.gstatic.com/firebasejs/10.12.2/";
+const B = "https://www.gstatic.com/firebasejs/13.5.1/";
 const $ = i => document.getElementById(i);
 let UI_LANGUAGE = "en";
 const ORIGINAL_TEXT_NODES = new WeakMap(), ORIGINAL_ATTRIBUTES = new WeakMap();
@@ -313,16 +313,16 @@ async function put(id, p) {
     return false;
   }
 }
-async function postRev(id, rating, comment) { try { const name = (user.displayName || user.email.split("@")[0]).slice(0, 60); assertContentAllowed(name, comment); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name, rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
+async function postRev(id, rating, comment) { try { assertContentAllowed(comment); await F.fs.setDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid), { courseId: id, uid: user.uid, name: "Community member", rating: +rating, comment, updated: Date.now() }); msg = "Review saved."; await loadCourseRevs(id) } catch (e) { msg = "Couldn’t save review: " + e.message; render() } }
 async function delRev(id) { try { await F.fs.deleteDoc(F.fs.doc(F.db, "reviews", id + "_" + user.uid)); await loadCourseRevs(id) } catch (e) { msg = "Couldn’t delete: " + e.message; render() } }
 function need() { if (!on) { msg = "Accounts aren’t set up yet. Follow FIREBASE_SETUP.md first."; render(); return true } if (!user) { msg = "Sign in or create an account first."; location.hash = "account"; render(); return true } return false }
 
 function panel(c) {
-  const p = mk("div", "rev"), L = revs[c.id] || [], canReview = !!(user && (mine[c.id] || {}).completed), own = canReview && L.find(r => r.uid === user.uid);
+  const p = mk("div", "rev"), L = revs[c.id] || [], canReview = !!(user && (mine[c.id] || {}).completed), own = user && L.find(r => r.uid === user.uid);
   if (!L.length) p.appendChild(mk("p", "note", "No reviews yet."));
   const reviewPages = Math.max(1, Math.ceil(L.length / PER)); let reviewPage = REVIEW_PAGES[c.id] || 1;
   if (reviewPage > reviewPages) reviewPage = REVIEW_PAGES[c.id] = reviewPages;
-  L.slice((reviewPage - 1) * PER, reviewPage * PER).forEach(r => { const d = mk("div", "r"); d.appendChild(mk("b", null, r.name + " " + stars(r.rating))); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { if (canReview) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
+  L.slice((reviewPage - 1) * PER, reviewPage * PER).forEach(r => { const d = mk("div", "r"), heading = mk("b"); heading.appendChild(mk("span", null, "Community member")); heading.appendChild(document.createTextNode(" " + stars(r.rating))); d.appendChild(heading); if (r.comment) d.appendChild(mk("div", null, r.comment)); if (user && r.uid === user.uid) { const x = mk("button", "lnk", "Delete my review"); x.onclick = () => delRev(c.id); d.appendChild(x) } else if (user) d.appendChild(reportBtn("review", c.id + "_" + r.uid)); p.appendChild(d) });
   pager(p, L.length, reviewPage, page => { REVIEW_PAGES[c.id] = page; render() }, "reviews");
   if (!user) { p.appendChild(mk("p", "note", on ? "Sign in and complete this program to rate or review it." : "Reviews turn on once accounts are set up.")); return p }
   if (!canReview) { p.appendChild(mk("p", "note", "Complete this program in your library to rate or review it. You can still read all reviews and ratings.")); return p }
@@ -1077,11 +1077,12 @@ function reportBtn(type, id) { const b = mk("button", "lnk", "Report"); b.style.
 const ukey = s => String(s || "").trim().toLowerCase(), uok = s => /^[A-Za-z0-9_]{3,20}$/.test(s);
 async function claimName(name, u) {
   assertContentAllowed(name);
-  const { doc, getDoc, setDoc, writeBatch } = F.fs, key = ukey(name), ref = doc(F.db, "usernames", key), snap = await getDoc(ref);
+  const { doc, getDoc, writeBatch } = F.fs, key = ukey(name), ref = doc(F.db, "usernames", key), snap = await getDoc(ref);
   if (snap.exists() && snap.data().uid !== u.uid) throw new Error("That username is taken. Try another.");
   const pref = doc(F.db, "users", u.uid, "programs", "profile"), old = (await getDoc(pref)).data()?.usernameKey, b = writeBatch(F.db);
   if (!snap.exists()) b.set(ref, { uid: u.uid }); if (old && old !== key) b.delete(doc(F.db, "usernames", old));
-  await b.commit(); await F.au.updateProfile(u, { displayName: name }); await setDoc(pref, { usernameKey: key }, { merge: true });
+  b.set(pref, { usernameKey: key }, { merge: true });
+  await b.commit(); await F.au.updateProfile(u, { displayName: name });
   if (user && user.uid === u.uid) mine.profile = Object.assign(mine.profile || {}, { usernameKey: key });
 }
 async function loadPR() { try { const { getDocs, collection, query, limit } = F.fs; const s = await getDocs(query(collection(F.db, "projectRatings"), limit(200))); PR = {}; s.forEach(d => { const r = d.data(); (PR[r.projectId] = PR[r.projectId] || []).push(r) }); render() } catch (e) { msg = "Couldn’t load project ratings: " + e.message; render() } }
@@ -1769,18 +1770,35 @@ function renderSiteNotice() {
   const link = mk("a", null, "Read updates"); link.href = "#updates"; notice.appendChild(link);
 }
 function dangerBox(a) {
-  const bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Delete my account")); bx.appendChild(mk("p", "note", "Permanently deletes your library, progress, photo, resume, reviews, ratings, portfolio entries and username, then your login. Messages you sent through Support can’t be removed from here; contact us to request removal."));
+  const bx = mk("div", "box"); bx.appendChild(mk("h3", null, "Delete my account")); bx.appendChild(mk("p", "note", "Deletes your account and accessible data, including portfolio interactions. Support messages and older orphaned data may remain; contact us to request removal."));
   const ci = mk("input"); ci.placeholder = "Type DELETE to confirm"; ci.setAttribute("aria-label", "Type DELETE to confirm"); const b = mk("button", "btn alt", "Delete my account and data"); b.style.marginTop = "8px";
   b.onclick = () => { if (ci.value.trim() !== "DELETE") { msg = "Type DELETE to confirm."; render(); return } delAccount() }; bx.appendChild(ci); bx.appendChild(b); a.appendChild(bx);
 }
 async function delAccount() {
   try {
-    const { collection, getDocs, deleteDoc, doc, query, where } = F.fs, uid = user.uid, key = mine.profile && mine.profile.usernameKey, kill = async q => { const s = await getDocs(q); for (const d of s.docs) await deleteDoc(d.ref) };
-    await kill(collection(F.db, "users", uid, "programs")); await kill(collection(F.db, "users", uid, "files"));
-    for (const c of ["reviews", "projectRatings", "portfolio"]) await kill(query(collection(F.db, c), where("uid", "==", uid)));
-    if (key) await deleteDoc(doc(F.db, "usernames", key));
-    await F.au.deleteUser(user); msg = "Your account and data were deleted."; location.hash = "";
-  } catch (e) { msg = e.code === "auth/requires-recent-login" ? "Your data was deleted. For security, sign in again and press Delete once more to remove the login itself." : "Couldn’t delete everything: " + e.message }
+    const account = user, { collection, getDoc, getDocs, deleteDoc, doc, query, where, writeBatch } = F.fs, uid = account.uid;
+    const kill = async q => { const s = await getDocs(q); for (const d of s.docs) await deleteDoc(d.ref) };
+    const posts = await getDocs(collection(F.db, "portfolio"));
+    for (const post of posts.docs) {
+      if (post.data().uid === uid) await delPost(post.id, post.data().media, uid, true);
+      else {
+        await kill(query(collection(F.db, "portfolio", post.id, "comments"), where("uid", "==", uid)));
+        await deleteDoc(doc(F.db, "portfolio", post.id, "likes", uid));
+      }
+    }
+    for (const c of ["reviews", "projectRatings"]) await kill(query(collection(F.db, c), where("uid", "==", uid)));
+    const profileRef = doc(F.db, "users", uid, "programs", "profile"), profile = await getDoc(profileRef), key = profile.exists() && profile.data().usernameKey;
+    const programs = await getDocs(collection(F.db, "users", uid, "programs"));
+    for (const program of programs.docs) if (program.id !== "profile") await deleteDoc(program.ref);
+    await kill(collection(F.db, "users", uid, "files"));
+    const batch = writeBatch(F.db);
+    if (key) batch.delete(doc(F.db, "usernames", key));
+    if (profile.exists()) batch.delete(profileRef);
+    batch.delete(doc(F.db, "userDirectory", uid));
+    await batch.commit();
+    await kill(query(collection(F.db, "usernames"), where("uid", "==", uid)));
+    await F.au.deleteUser(account); msg = "Your account was deleted. Contact us about retained Support messages or older orphaned portfolio data."; location.hash = "";
+  } catch (e) { msg = e.code === "auth/requires-recent-login" ? "Accessible data was removed, but your login remains. Sign in again and retry deletion; contact us about retained Support messages or older orphaned data." : "Couldn’t delete everything: " + e.message }
   render();
 }
 function languagePreferenceBox(a) {

@@ -286,6 +286,22 @@ const PROJECT_RESOURCE_CATALOGS = {
   ko: { "Video resources": "동영상 자료" }
 };
 
+const REVIEW_NAME_CATALOGS = {
+  es: "Miembro de la comunidad",
+  "zh-CN": "社区成员",
+  fr: "Membre de la communauté",
+  de: "Community-Mitglied",
+  ko: "커뮤니티 회원"
+};
+
+const ACCOUNT_DELETION_CATALOGS = {
+  es: "Elimina tu cuenta y los datos accesibles, incluidas las interacciones del portafolio. Los mensajes de asistencia y los datos huérfanos antiguos pueden permanecer; contáctanos para solicitar su eliminación.",
+  "zh-CN": "删除你的账户和可访问的数据，包括作品集互动。支持消息和较早的孤立数据可能仍会保留；请联系我们申请删除。",
+  fr: "Supprime votre compte et les données accessibles, y compris les interactions du portfolio. Les messages d’assistance et les anciennes données orphelines peuvent subsister ; contactez-nous pour demander leur suppression.",
+  de: "Löscht dein Konto und zugängliche Daten einschließlich Portfolio-Interaktionen. Supportnachrichten und ältere verwaiste Daten können verbleiben; kontaktiere uns für deren Löschung.",
+  ko: "포트폴리오 상호작용을 포함해 계정과 접근 가능한 데이터를 삭제합니다. 지원 메시지와 오래된 고아 데이터는 남을 수 있으므로 삭제를 요청하려면 문의하세요."
+};
+
 const DYNAMIC_CATALOGS = {
   es: { programs: "programas", projects: "proyectos", jobs: "empleos", internships: "prácticas", externships: "prácticas externas", "support requests": "solicitudes de asistencia", "saved programs": "programas guardados", "loaded posts": "publicaciones cargadas", posts: "publicaciones", updates: "actualizaciones", reviews: "reseñas", reports: "denuncias", "delegated roles": "roles delegados", comments: "comentarios", like: "me gusta", likes: "me gusta", Report: "Denunciar", "Reported, thank you": "Denunciado, gracias", Download: "Descargar", Level: "Nivel", Certification: "Certificación", "No updates match": "Ninguna novedad coincide con", "Update history": "Historial de actualizaciones", "matching updates": "novedades coincidentes", "Link last checked": "Enlace verificado por última vez", "Topic overlap": "Temas coincidentes", "Last updated": "Última actualización", "Always confirm details on the employer’s page.": "Confirma siempre los detalles en la página del empleador.", "saved programs completed": "programas guardados completados", by: "por", "Inspired by": "Inspirado por", "Last replied": "Última respuesta", "to go": "pendientes", Release: "Versión", Update: "Actualización" },
   "zh-CN": { programs: "门课程", projects: "个项目", jobs: "个职位", internships: "个实习职位", externships: "个校外实习职位", "support requests": "条支持请求", "saved programs": "条已保存课程", "loaded posts": "条已加载帖子", posts: "条帖子", updates: "条更新", reviews: "条评论", reports: "条举报", "delegated roles": "个委派角色", comments: "条评论", like: "个赞", likes: "个赞", Report: "举报", "Reported, thank you": "已举报，谢谢", Download: "下载", Level: "级别", Certification: "认证", "No updates match": "没有更新符合", "Update history": "更新历史记录", "matching updates": "条匹配更新", "Link last checked": "链接最后检查时间", "Topic overlap": "匹配主题", "Last updated": "最后更新于", "Always confirm details on the employer’s page.": "请务必在雇主页面确认详情。", "saved programs completed": "个已保存课程已完成", by: "作者", "Inspired by": "灵感来源", "Last replied": "最后回复", "to go": "项待完成", Release: "版本", Update: "更新" },
@@ -341,6 +357,8 @@ const KO_CATALOG = {
 };
 
 function catalogValue(text, language) {
+  if (text === "Community member" && REVIEW_NAME_CATALOGS[language]) return REVIEW_NAME_CATALOGS[language];
+  if (text === "Deletes your account and accessible data, including portfolio interactions. Support messages and older orphaned data may remain; contact us to request removal." && ACCOUNT_DELETION_CATALOGS[language]) return ACCOUNT_DELETION_CATALOGS[language];
   if (language === "ko" && Object.prototype.hasOwnProperty.call(KO_CATALOG, text)) return KO_CATALOG[text];
   const catalog = CATALOGS[language], appCatalog = APP_CATALOGS[language], dynamicCatalog = DYNAMIC_CATALOGS[language], projectResourceCatalog = PROJECT_RESOURCE_CATALOGS[language];
   if (catalog && Object.prototype.hasOwnProperty.call(catalog, text)) return catalog[text];

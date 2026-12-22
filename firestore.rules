@@ -59,6 +59,16 @@ service cloud.firestore {
       return exists(/databases/$(db)/documents/users/$(uid)/programs/$(courseId))
         && get(/databases/$(db)/documents/users/$(uid)/programs/$(courseId)).data.completed == true;
     }
+    function usernameMatchesProfile(uid, data) {
+      return !('usernameKey' in data)
+        || (existsAfter(/databases/$(db)/documents/usernames/$(data.usernameKey))
+          && getAfter(/databases/$(db)/documents/usernames/$(data.usernameKey)).data.uid == uid);
+    }
+    function oldUsernameReleased(data, nextData) {
+      return !('usernameKey' in data)
+        || ('usernameKey' in nextData && data.usernameKey == nextData.usernameKey)
+        || !existsAfter(/databases/$(db)/documents/usernames/$(data.usernameKey));
+    }
     function validUpdate(data) {
       return data.keys().hasOnly(['uid', 'name', 'title', 'body', 'banner', 'version', 'created', 'updated'])
         && data.uid is string && data.name is string && data.name.size() > 0 && data.name.size() <= 60
@@ -130,12 +140,17 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid && siteOpen()
         && request.resource.data.keys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent', 'language'])
         && (!('language' in request.resource.data) || pid == 'profile')
+        && (!('usernameKey' in request.resource.data) || (pid == 'profile' && usernameMatchesProfile(uid, request.resource.data)))
         && safeProgramData(request.resource.data);
       allow update: if request.auth != null && request.auth.uid == uid && siteOpen()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saved', 'status', 'completed', 'completedAt', 'target', 'note', 'nextSteps', 'assigned', 'assignedAt', 'projectDone', 'projectDoneAt', 'usernameKey', 'photo', 'policyConsent', 'language'])
         && (!('language' in request.resource.data) || pid == 'profile')
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['usernameKey'])
+          || (pid == 'profile' && usernameMatchesProfile(uid, request.resource.data)
+            && oldUsernameReleased(resource.data, request.resource.data)))
         && safeProgramData(request.resource.data);
-      allow delete: if request.auth != null && request.auth.uid == uid && siteOpen();
+      allow delete: if request.auth != null && request.auth.uid == uid && siteOpen()
+        && (pid != 'profile' || oldUsernameReleased(resource.data, {}));
     }
     match /reviews/{rid} {
       allow read: if siteOpen();
@@ -148,10 +163,10 @@ service cloud.firestore {
         && request.resource.data.rating is int
         && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000 && safeText(request.resource.data.comment)
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60 && safeText(request.resource.data.name)
+        && request.resource.data.name == 'Community member'
         && request.resource.data.updated is int;
       allow delete: if request.auth != null && siteOpen()
-        && ((resource.data.uid == request.auth.uid && hasCompletedProgram(request.auth.uid, resource.data.courseId))
+        && (resource.data.uid == request.auth.uid
           || isSiteAdmin() || (hasSiteRole('moderator') && hasReviewReport(rid)));
     }
     match /support/{sid} {
@@ -175,8 +190,12 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.auth != null && siteOpen() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid'])
-        && name.matches('^[a-z0-9_]{3,20}$') && safeText(name);
-      allow delete: if request.auth != null && siteOpen() && resource.data.uid == request.auth.uid;
+        && name.matches('^[a-z0-9_]{3,20}$') && safeText(name)
+        && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)/programs/profile).data.usernameKey == name;
+      allow delete: if request.auth != null && siteOpen() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(db)/documents/users/$(request.auth.uid)/programs/profile)
+          || !('usernameKey' in getAfter(/databases/$(db)/documents/users/$(request.auth.uid)/programs/profile).data)
+          || getAfter(/databases/$(db)/documents/users/$(request.auth.uid)/programs/profile).data.usernameKey != name);
     }
     match /projectRatings/{rid} {
       allow read: if siteOpen();

@@ -153,8 +153,12 @@ async function canDeleteOtherUserMedia(claims, token, env, ownerUid, postId) {
     && fields.targetId && fields.targetId.stringValue === postId && ownerUid);
 }
 
-async function uploadMedia(request, env, claims, postId, slot, cors) {
+async function uploadMedia(request, env, claims, token, postId, slot, cors) {
   if (!validId(postId) || !validSlot(slot)) throw new HttpError(400, "The post or file slot is invalid.");
+  const post = await firestoreDocument(env.FIREBASE_PROJECT_ID, "portfolio/" + postId, token);
+  if (!post || !post.fields || !post.fields.uid || post.fields.uid.stringValue !== claims.sub) {
+    throw new HttpError(403, "You can only upload media to an existing portfolio post you own.");
+  }
   const nameHeader = request.headers.get("X-File-Name");
   if (!nameHeader) throw new HttpError(400, "The file name is missing.");
   let name;
@@ -226,8 +230,8 @@ export default {
     try {
       if (request.method === "POST" && parts.length === 3 && parts[0] === "upload") {
         if (env.PORTFOLIO_UPLOADS_ENABLED !== "true") throw new HttpError(503, "Portfolio uploads are an unreleased feature.");
-        const { claims } = await verifyFirebaseToken(request, env);
-        return await uploadMedia(request, env, claims, parts[1], parts[2], responseCors);
+        const { claims, token } = await verifyFirebaseToken(request, env);
+        return await uploadMedia(request, env, claims, token, parts[1], parts[2], responseCors);
       }
       if (request.method === "GET" && parts.length === 4 && parts[0] === "media") {
         await verifyFirebaseToken(request, env);
