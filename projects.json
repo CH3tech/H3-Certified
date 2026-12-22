@@ -850,5 +850,101 @@
   "level": 3,
   "base": "p6-l2",
   "auto": true
+ },
+ {
+  "id": "auto-c63",
+  "title": "Cloud mini-project: Introduction to Linux (LFS101)",
+  "summary": "Design a simple cloud architecture for a small app using what you learned in Introduction to Linux (LFS101), and explain your choices.",
+  "requires": [
+   "c63"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c64",
+  "title": "Cloud mini-project: Introduction to Kubernetes (LFS158)",
+  "summary": "Design a simple cloud architecture for a small app using what you learned in Introduction to Kubernetes (LFS158), and explain your choices.",
+  "requires": [
+   "c64"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c65",
+  "title": "Coding mini-project: Introduction to Computer Science and Programming in Python",
+  "summary": "Build a small working program or web page using what you learned in Introduction to Computer Science and Programming in Python, and publish the code.",
+  "requires": [
+   "c65"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c66",
+  "title": "AI mini-project: CS50's Introduction to Artificial Intelligence with Python",
+  "summary": "Build a small demo that uses what you learned in CS50's Introduction to Artificial Intelligence with Python, then write up what worked and what didn't.",
+  "requires": [
+   "c66"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c67",
+  "title": "AI mini-project: AI Agents Course",
+  "summary": "Build a small demo that uses what you learned in AI Agents Course, then write up what worked and what didn't.",
+  "requires": [
+   "c67"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c68",
+  "title": "Coding mini-project: Introduction to GitHub",
+  "summary": "Build a small working program or web page using what you learned in Introduction to GitHub, and publish the code.",
+  "requires": [
+   "c68"
+  ],
+  "level": 1,
+  "auto": true
+ },
+ {
+  "id": "auto-c30-l2",
+  "title": "AI mini-project: Artificial Intelligence (free AI course) (Level 2)",
+  "summary": "Harder version. Build a small demo that uses what you learned in Artificial Intelligence (free AI course), then write up what worked and what didn't. Then extend it using Agentic AI Explained, and document your design choices.",
+  "requires": [
+   "c30",
+   "c01"
+  ],
+  "level": 2,
+  "base": "auto-c30",
+  "auto": true
+ },
+ {
+  "id": "auto-c31-l2",
+  "title": "Business mini-project: J.P. Morgan – Investment Banking Job Simulation (Level 2)",
+  "summary": "Harder version. Write a one-page analysis of a real company or deal using what you learned in J.P. Morgan – Investment Banking Job Simulation. Then extend it using Financial Markets (Yale), and document your design choices.",
+  "requires": [
+   "c31",
+   "c12"
+  ],
+  "level": 2,
+  "base": "auto-c31",
+  "auto": true
+ },
+ {
+  "id": "auto-c32-l2",
+  "title": "Cloud mini-project: Microsoft Azure Fundamentals (AZ-900) learning paths (Level 2)",
+  "summary": "Harder version. Design a simple cloud architecture for a small app using what you learned in Microsoft Azure Fundamentals (AZ-900) learning paths, and explain your choices. Then extend it using Introduction to Generative AI: Art of the Possible, and document your design choices.",
+  "requires": [
+   "c32",
+   "c28"
+  ],
+  "level": 2,
+  "base": "auto-c32",
+  "auto": true
  }
 ]
